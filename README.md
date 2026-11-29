@@ -18,3 +18,4 @@
 
 - [native-metal/README.md](native-metal/README.md)：Adreno 740 实测硬件基线与上限、BusyBox + Rust + C++ PM4 架构分工、7 项工程契约、Milestone 0 / Phase 1–6 路线与 120 Hz 三档验收标准
 - [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)：macOS 27.3 `arm64e` 原生 Metal Bundle 发现与签名契约、私有 SPI 清单、内核 ABI、无 Vulkan 着色器编译链与 Rust PAC 符号重映射
+- [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md)：`m2v` 阶段实测性能、CPU 拆解、内存/BO、应用兼容性与 120 Hz 系统避坑参考基线（NativeGPU 推进对照用）

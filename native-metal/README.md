@@ -1,6 +1,6 @@
 # 原生 `Metal → Adreno 740` 架构方案与硬件基线
 
-本文档归档脱离 `metal2vulkan-runtime` 与 Vulkan/Turnip 运行时的原生 `Metal → Adreno 740` 长期架构方案、Adreno 740 硬件实测基线与分阶段路线。当前主线交付仍采用 `m2v + Turnip` 架构（见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)），本文档作为后续原生化研究的架构参考。
+本文档归档脱离 `metal2vulkan-runtime` 与 Vulkan/Turnip 运行时的原生 `Metal → Adreno 740` 长期架构方案、Adreno 740 硬件实测基线与分阶段路线。当前主线交付仍采用 `m2v + Turnip` 架构（见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)），推进原生驱动时的 `m2v` 实测对标指标与系统 120 Hz 避坑参考见 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)。
 
 ## 1. Adreno 740（`sheng`）实测硬件契约与上限
 
