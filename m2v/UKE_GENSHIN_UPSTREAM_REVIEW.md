@@ -4,7 +4,7 @@
 | --- | --- |
 | 平台 | Xiaomi Pad7／SM7675／Adreno732，iPadOS27.0.1 24A446 |
 | 上游代码基线 | AdrenoMetal a4f768f65f08cd7c1b1e33588a1d600774641049；UniXNU 47657585ad2b357de7d544e7bd94057d0cef6c13 |
-| 发布状态 | 第一组已同步发布Draft：[AdrenoMetal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)、[UniXNU #335](https://github.com/UniXNU/UniXNU/pull/335)、[LLM-Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)；Apple目标资格待补 |
+| 发布状态 | 四组全部已发布为Draft并互链；见下表。按1→2→3→4依赖推进，未合并 |
 | 既有PR | [AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)独立处理命令缓冲公开监视器死锁；本轮不重复携带 |
 | 证据约定 | 宿主移植回归、集成构建和用户实机反馈分别报告；原生私有接口实际调用／逐位结果未取得 |
 
@@ -20,3 +20,15 @@
 | 后续门禁 | Apple目标编译／签名及同上游分支实机回归；core合并前对齐Metal正式提交 |
 
 | 本地代码head | AdrenoMetal `e8a869150edf7c35b4687a9e39824a4491702d8a`；UniXNU `99fbf92748949e84c85b3ae21db360e67736d980` |
+
+
+## 已发布审查系列
+
+| 组 | 范围 | AdrenoMetal | UniXNU | LLM-Docs |
+| --- | --- | --- | --- | --- |
+| 1 | 正确性修复 | [#80](https://github.com/UniXNU/AdrenoMetal/pull/80) | [#335](https://github.com/UniXNU/UniXNU/pull/335) | [#3](https://github.com/UniXNU/LLM-Docs/pull/3) |
+| 2 | 复制优化 | [#81](https://github.com/UniXNU/AdrenoMetal/pull/81) | [#336](https://github.com/UniXNU/UniXNU/pull/336) | [#4](https://github.com/UniXNU/LLM-Docs/pull/4) |
+| 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
+| 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
+
+全部保持Draft；当前组1。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
