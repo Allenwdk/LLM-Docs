@@ -96,3 +96,11 @@
 | B 档 | Liquid Glass / `backdrop-filter` / 多窗口与视频合成 | `avg ≥ 110 FPS`，`p95 ≤ 10 ms`，`p99 ≤ 16.67 ms`，`1% low ≥ 85 FPS`，无连续 ≥ 2 帧撕裂 |
 | C 档 | 重型 3D / WebGPU | 60 Hz 稳 `60 FPS`，120 Hz 如实报告可持续帧率与瓶颈 |
 | 内存与稳定性 | 2 小时混压、100 次应用开关与 GPU reset | 空闲 10 min `wired ≤ +128 MiB`；100 次开关 `≤ +256 MiB`；2 小时后可回收池回基线 `±10%`；reset 后旧 `in-flight` 归零 |
+
+## 5. `bot-debug` 实机点亮与 `nm01–nm04a` 阶段进度
+
+- 进度状态：已完成 `nm01–nm04a` 四轮实机迭代，PR `#1`–`#18` 合入（`e27eb32`）及变基后的 `nm01–nm04a`（`9cc52ae`）与测试工具路径清理（`87877ed`）均已推送至 `UniXNU/NativeMetal` `feat/a740-bringup`（`nm04b` VSC 分箱预留为下一阶段）
+- 验证结果：构建：通过；单测：通过（Schema / C++ ASan+UBSan / Mesa `cffdump` E2E / Rust 82/82 / macOS ObjC++ ASan+UBSan）；实机：通过（基于 `846c4ae0` 完成 360 s 自动化 `Obs5Bench` / `P1DISP01` / 3K CDC 视觉核验；Chrome/Safari/Flutter/Krita/System Settings 图标手工交互复验待执行）
+- 适用基线：`NativeMetal` `feat/a740-bringup` 实测 `846c4ae0906b6d231c616dd7b6409ef47c123917`（合并 PR `#1`–`#18` 后变基推送等价树提交 `9cc52aebfe88761726d0b4e37b3d7eb4735fc74b`，另附测试路径清理 `87877edc491c869bff5288178ee4d6609bce562b`；零 `m2v`/Turnip/Vulkan/`libLLVM` 依赖）、`sheng`（macOS 27.3 `26C5035r`，`3048×2032 @ 120 Hz`）、`gpu-bundle-system=1 gpu-dcvs-min=8 vsync=120 vsync-fixed=1`
+- 结果：`nm04a` 修复 `obs5_pass_fusion_matrix`（`wrong=0`），`obs5_fetch_blend_heavy` 达 `2.474/2.497/2.502 ms`（P99 快于 `m2v` `2.35×`），`obs5_blur_chain_3k_window` 稳 `119.36 fps`，`window_fullscreen_cycle`（`22.61 fps`，P95 `-48%`）、`liquid_glass_drag`（`35.98 fps`，`5.3×`）与 `safari_drag_and_scroll`（`28.70 fps`，`+32%`）全面超越 `m2v`，Wired 内存低 `829 MiB`、BO 峰值低 `3.7×`、0 故障/0 Seatbelt 拒绝；仅余 3 项桌面交互场景待 `nm04b`（`OPT-NM2` VSC 分箱）收敛。
+- 依据：完整阶段数据、代码审查闭环与 CDC 视频录制工具用法见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)；逐轮深度评审与优化规格见 [reviews/LIMIT_OPTIMIZATION_PLAYBOOK.md](reviews/LIMIT_OPTIMIZATION_PLAYBOOK.md)、[reviews/NM02_AUDIT_AND_NM03_BLUEPRINT.md](reviews/NM02_AUDIT_AND_NM03_BLUEPRINT.md)、[reviews/NM03_AUDIT_AND_NM04_PLAN.md](reviews/NM03_AUDIT_AND_NM04_PLAN.md)、[reviews/NM04_PRUNING_AND_SWITCH_LIMIT_SPEC.md](reviews/NM04_PRUNING_AND_SWITCH_LIMIT_SPEC.md) 与 [reviews/NM04A_FINAL_AUDIT.md](reviews/NM04A_FINAL_AUDIT.md)。
