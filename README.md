@@ -1,5 +1,7 @@
 # Docs 目录索引
 
+> **Language**: 简体中文 | [English](en/README.md)
+
 本目录存放 `sheng` 平台图形与显示栈的开发指南、架构路线、参数参考、测试报告、源码审计及原生驱动研究方案。
 
 > [!IMPORTANT]

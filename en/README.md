@@ -1,0 +1,23 @@
+# Docs Index
+
+> **Language**: [简体中文](../README.md) | English
+
+This repository stores development guides, architecture roadmaps, boot-arg references, verification reports, source audits, and native driver design plans for the `sheng` graphics and display stack.
+
+> [!IMPORTANT]
+> Any PR to `UniXNU` touching the GPU or display stack must update progress in this repository and cross-link the code PR with the corresponding `LLM-Docs` PR. Read [CONTRIBUTING.md](CONTRIBUTING.md) before starting work or opening a PR (covers pre-work search, file ownership, evidence separation, negative-result recording, sanitization, and pre-submission checks).
+
+## `m2v/` — `metal2vulkan` / `AdrenoMetal` / `Turnip` / `Adreno740` / `GopFramebuffer`
+
+- [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md): Performance analysis, 8 GiB memory governance, second-pass source review focus areas, cross-platform build checks, multi-repo merge order, and common troubleshooting
+- [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md): P0–P3 and Phase 2 optimization roadmap, gating methodology, C2 `CAMetalLayer` 3-frame stall root cause, 3-stage direct-scanout pipeline, `3D-0` / `P0-B1`, and system-wide 120 Hz unlock
+- [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md): Boot arguments and `=0` fallback toggles for `AdrenoMetal`, `Adreno740`, `GopFramebuffer`, and `DarwinBoot`
+- [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md): Consolidated report covering M1–M5.2 GPU 120 Hz optimization, M5–M8 targeted fixes, post-`m52` increments, and the 7-repo upstream merge
+- [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md): Pre-merge source audit across 7 repositories and Chrome 158 TestUFO sparse-sampling pixel-coordinate proof
+- [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md): M1–M9 completion status and pending post-merge full-package hardware regression items
+
+## `native-metal/` — Native `Metal → Adreno 740` Long-Term Architecture
+
+- [native-metal/README.md](native-metal/README.md): Measured Adreno 740 hardware baseline and ceilings, BusyBox + Rust + C++ PM4 architecture split, 7 engineering contracts, Milestone 0 / Phase 1–6 roadmap, and 3-tier 120 Hz acceptance criteria
+- [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md): macOS 27.3 `arm64e` standalone Metal Bundle discovery and signing contract, private SPI list, kernel ABI, Vulkan-free shader compilation chain, and Rust PAC symbol remapping
+- [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md): Measured `m2v` performance, CPU breakdown, memory/BO, app compatibility, and 120 Hz system pitfall reference baseline for NativeGPU development

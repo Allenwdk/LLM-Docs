@@ -1,5 +1,7 @@
 # `sheng` GPU 优化与修复进度跟踪表
 
+> **Language**: 简体中文 | [English](../en/m2v/TODO_TRACKER.md)
+
 - **更新时间**：2026-11-29
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **测试条件**：视觉核验使用置于计时窗外的 CDC 串口原图；帧率以 `GopFramebuffer` `CTL_FLUSH` 显示端确认的新内容完整窗口 FPS 及 P50/P95/P99 为准；测试前后清理残留窗口与 `Saved Application State`；GPU 频率通过 `gpu-dcvs-min=8` 锁定 `680 MHz`

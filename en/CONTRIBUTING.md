@@ -1,0 +1,116 @@
+# GPU Progress Updates and LLM-Docs Maintenance Guidelines
+
+> **Language**: [简体中文](../CONTRIBUTING.md) | English
+
+These guidelines apply to the `UniXNU/LLM-Docs` repository and to all human developers and AI collaborators contributing GPU or display-stack changes across the `UniXNU` organization. Covered repositories include, but are not limited to, `UniXNU/AdrenoMetal`, `UniXNU/Adreno740`, `UniXNU/GopFramebuffer`, `UniXNU/DarwinBoot`, `UniXNU/uefi-sheng`, `UniXNU/UniXNU-sheng`, `UniXNU/UniXNU`, and subsequent native graphics driver repositories.
+
+## 1. Pre-Work Search
+
+Before writing code or opening a PR, search existing docs by symptom, component name, boot-arg, symbol, or exact error string:
+
+- Current `m2v` progress and pending verifications: [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)
+- Architecture constraints, optimization roadmap, and deferred designs: [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)
+- Boot arguments and fallback toggles: [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
+- Development, troubleshooting, and review focus areas: [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)
+- Native driver progress, architecture, and contracts: [native-metal/README.md](native-metal/README.md), [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)
+
+When a related record is found, verify the applicable commit SHA, device model, OS build, and test conditions first. If the baseline has changed and requires re-testing or a different approach, explicitly document how the new record differs from prior conclusions.
+
+## 2. `UniXNU` GPU PR and `LLM-Docs` Synchronization Rules
+
+Whenever submitting a GPU or display-stack code PR to `UniXNU` (performance optimization, bug fix, feature, memory governance, boot-arg change, or cross-repo ABI update), **you must update progress in `UniXNU/LLM-Docs` in lockstep** so subsequent contributors do not repeat failed attempts or duplicate work:
+
+1. **Co-submit and cross-link**: Open or update the corresponding `LLM-Docs` PR alongside the GPU code PR. Link the `LLM-Docs` PR in the code PR description, and list all related code PR links in the `LLM-Docs` PR.
+2. **Staged status updates**: Before the code PR merges, mark its status accurately as `In Progress`, `Ready to Merge`, or `Blocked`. After the code PR merges, backfill the actual merge commit SHA, cross-repo status, final progress, and verification results in the `LLM-Docs` PR to close the loop.
+3. **Record negative results and verification runs**: Work that yields significant negative results, blocker root causes, hardware/OS boundary confirmations, or on-device regression results must still be recorded in `LLM-Docs` even if no code is merged.
+4. **Cross-repo PR template check**: Add the following checklist item to GPU-related `UniXNU` repository PR templates for reviewers to verify:
+   `- [ ] Updated UniXNU/LLM-Docs progress and attached linked PR/commit URLs`
+
+Typo fixes or single-repo non-behavioral tweaks do not require a new report; update the relevant entry if applicable.
+
+## 3. File Ownership and Update Locations
+
+Maintain a single source of truth: active boot-args belong in `m2v/GPU_BOOT_ARGS_REFERENCE.md`, current `m2v` progress belongs in `m2v/TODO_TRACKER.md`, and current `native-metal` progress belongs in `native-metal/README.md` (add a dedicated tracker once task volume grows). Other pages should use relative links rather than duplicating parallel tables. Every Chinese document at the repository root or subdirectory has a mirrored English edition under `en/` at the same relative path; keep both languages and their top language-switch links in sync.
+
+| File | Scope and Update Trigger |
+| --- | --- |
+| `README.md` (`en/README.md`) | Repository index and guideline entry; update whenever documents are added, renamed, or removed |
+| `CONTRIBUTING.md` (`en/CONTRIBUTING.md`) | Progress-update and documentation maintenance guidelines |
+| `m2v/TODO_TRACKER.md` | Current `m2v` milestone status, blockers, and pending verification items; keep concise conclusions linked to detailed evidence |
+| `m2v/GPU_BOOT_ARGS_REFERENCE.md` | Boot-arg additions/changes/removals, defaults, behavior, parse sites, and `=0` fallbacks; mark unmerged changes as pending rather than overwriting active defaults |
+| `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` architecture design, stage gates, optimization roadmap, and disproven/deferred design boundaries |
+| `m2v/GPU_DEVELOPMENT_GUIDE.md` | Reusable profiling, build/unit-test workflows, recurring review defects, multi-repo merge order, and troubleshooting tables |
+| `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` | Point-in-time milestone summary and on-device verification snapshot; preserve as a historical snapshot rather than continually rewriting old snapshots |
+| `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | Cross-repo source audit and boundary verification snapshot |
+| `native-metal/README.md` | Native `Metal → Adreno 740` progress, architecture, hardware baseline, phased roadmap, and prototype conclusions |
+| `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | Native Metal Bundle discovery, signing, SPI, kernel ABI, and compilation/linking contract |
+| `native-metal/M2V_REFERENCE_BASELINE.md` | Measured `m2v` metrics, memory/BO footprint, app compatibility, and 120 Hz system pitfall baseline for NativeGPU comparison |
+
+## 4. Separate Progress Status from Verification Evidence
+
+This structure applies to all new and updated progress entries; rewriting historical records solely for formatting is not required. Never use a single checkbox or status label to represent both "code merged" and "verified on real hardware."
+
+| Dimension | Format |
+| --- | --- |
+| Progress status | `Todo`, `In Progress`, `Pending Merge`, `Blocked`, `Merged`, `Done` |
+| Verification results | Itemize by actual scope (e.g., `Build`, `Unit Tests`, `Hardware`, each marked `Pass` / `Fail` / `Not Verified`) |
+| Evidence type | `Design Inference`, `Source Review`, `Build/Unit Test`, `Single-Run Hardware`, `Interleaved A/B or Full Hardware Regression` |
+
+Follow these rules when recording conclusions:
+
+- Explicitly distinguish inference from measurement. Clearly mark unread code, unrun tests, or unverified hardware items; never report source review, build pass, or unit-test pass as hardware pass.
+- Attach applicability scope to performance and compatibility data: device model, OS version, repositories and commit SHAs, key boot-args, test scenarios, and metric definitions (such as `GopFramebuffer` `CTL_FLUSH` display-confirmed FPS and P50/P95/P99, visual verification results, and Wired/swap usage). Mark missing fields as `Not Recorded`.
+- For multi-repo changes, list each `org/repo`, PR link, merge status (`Pending Merge` or PR head SHA before merge; backfill merge commit SHA after merge), and any remaining merge or verification steps.
+- When code/dependency changes, cross-repo ABI/protocol changes, boot-arg/default changes, OS/hardware updates, test-methodology changes, or contradictory measurements invalidate a prior conclusion, preserve the historical baseline and mark it `Pending Re-Verification on Current Version`; after re-verification, link the superseding commit or new report.
+
+## 5. Recording Negative Results and Known Boundaries
+
+Failed experiments, performance regressions, reverted changes, deferred designs, and hardware/closed-source OS limits that inform future technical decisions must be recorded as reusable negative results:
+
+- Put a one-line conclusion with a link in the progress tracker, and place detailed evidence in `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md`, `m2v/GPU_DEVELOPMENT_GUIDE.md`, `native-metal/README.md`, or the current report.
+- Each negative result must include at minimum: goal and applicable code baseline, method and test conditions, observed results and evidence links, conclusion boundaries, and what changed conditions would justify retrying.
+- Routine parameter tuning or inconclusive temporary experiments do not need archiving.
+
+## 6. Writing, Sanitization, and Commit Conventions
+
+- **Writing style**: Concise AOSP style with short, direct sentences; state what it is first, then how to use it. Maintain both Simplified Chinese (root paths) and English (`en/` mirror) in sync. Do not restate in prose what tables or code blocks already make clear; avoid vague disclaimers or non-actionable boilerplate.
+- **Canonical identifiers**: Write repositories as `org/repo`, use full PR URLs, preserve full commit SHAs whenever possible (short SHAs only for display shorthand), and clearly distinguish development commits, PR heads, and merge commits. Keep paths, symbols, parameters, and exact error strings verbatim; define project-specific abbreviations on first use.
+- **Executable commands**: Separate runnable commands from external parameters. When a command depends on external paths or environment configuration, explain the required environment variables before the code block and do not embed angle-bracket placeholders inside executable shell blocks.
+- **Sanitization**: Never include personal usernames, local absolute paths, SSH hosts/ports/keys, device serial numbers, credentials, session transcripts, or personal workspace/tool/model identifiers unrelated to technical conclusions. Keep real device models, OS versions, repo-relative paths, and test conditions needed for reproduction.
+- **Hardware safety**: Whenever documenting `sheng` on-device steps, explicitly restrict operations to RAM `fastboot boot` and read-only TWRP `dd`. Never introduce instructions that flash or erase UFS.
+- **Commit subject**: Use `Docs: Capitalized complete sentence` (capitalize the first word, no trailing period).
+
+## 7. Update Templates
+
+Select applicable fields as needed:
+
+### Progress and Issue Record Template
+
+```markdown
+### Task or Issue Name
+
+- Status: Todo / In Progress / Pending Merge / Blocked / Merged / Done
+- Verification: Build: Pass / Fail / Not Verified; Unit Tests: Pass / Fail / Not Verified; Hardware: Pass / Fail / Not Verified
+- Baseline: org/repo and full commit SHA (or PR link), device / OS version, key boot-args
+- Result: Observed behavior and metrics; unverified scope
+- Evidence: Code PR, merge commit, test output, or relative report link
+- Attempted (optional): Method, observations, boundaries, and conditions warranting re-test
+- Next: Remaining dependencies, blockers, or verification criteria
+```
+
+### `UniXNU` GPU Code PR Cross-Link Template
+
+```markdown
+## LLM-Docs Progress Sync
+
+- Linked Docs PR / Commit: Link to the corresponding UniXNU/LLM-Docs PR or merge commit
+- Updated Files: List modified files (e.g., `m2v/TODO_TRACKER.md`, `m2v/GPU_BOOT_ARGS_REFERENCE.md`, or `native-metal/README.md`, plus `en/` mirrors)
+- Verified Scope: Build / Unit Tests / Hardware (specify device, OS version, and unverified items)
+```
+
+## 8. Pre-Submission Checklist
+
+1. **Status matches evidence**: Progress status and itemized verification results are separated; design inference, build pass, or unit-test pass are never reported as hardware pass.
+2. **PR and cross-repo links complete**: GPU code PR and `LLM-Docs` PR are cross-linked; multi-repo dependencies list per-repo status and backfill merge SHAs once merged.
+3. **Linked files and bilingual mirror in sync**: Added/modified boot-args are synced to `m2v/GPU_BOOT_ARGS_REFERENCE.md`; added or renamed documents are synced to `README.md`; Chinese root docs and `en/` mirrors remain aligned.
+4. **Links and sanitization pass**: All relative links resolve, commands are directly runnable, and no local paths, device serial numbers, credentials, or extraneous tool identifiers are leaked.

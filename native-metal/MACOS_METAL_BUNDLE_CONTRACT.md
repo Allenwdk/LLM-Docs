@@ -1,5 +1,7 @@
 # macOS 27.3 `arm64e` 原生 Metal Bundle 链接与接口契约
 
+> **Language**: 简体中文 | [English](../en/native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)
+
 本文档说明在 macOS 27.3（`26C5035r`，`arm64e`）上构建不依赖 `metal2vulkan-runtime` 与 `libvulkan_freedreno.dylib` 的独立 Metal Bundle 时，需要满足的发现机制、私有 SPI、内核 wire ABI、着色器编译库与 PAC 符号重映射契约。
 
 ## 1. Bundle 布局、发现与签名

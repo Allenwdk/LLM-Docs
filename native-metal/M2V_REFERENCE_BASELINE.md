@@ -1,5 +1,7 @@
 # `m2v` 实测指标参考基线（NativeGPU 推进对照用）
 
+> **Language**: 简体中文 | [English](../en/native-metal/M2V_REFERENCE_BASELINE.md)
+
 本文档汇总 `sheng`（Xiaomi Pad 6S Pro，8 GiB LPDDR5X，SM8550-AB，Adreno 740 `FD740`，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）上已完成上游合并的 `m2v + Turnip + Adreno740 + GopFramebuffer` 实测指标，作为推进原生 `Metal → Adreno 740`（`NativeMetal`）时的性能、内存、稳定性与兼容性对标基线。
 
 ## 1. 测试口径、状态边界与参考提交
@@ -18,9 +20,9 @@
 | 仓库 | PR | 合并提交 |
 | --- | --- | --- |
 | `UniXNU/AdrenoMetal` | `#78` | `a4f768f65f08cd7c1b1e33588a1d600774641049` |
-| `UniXNU/Adreno740` | `#32` | `18384cb4f5ed3538c05c16ee5e66b8015f39028` |
+| `UniXNU/Adreno740` | `#32` | `18384cb4f5ed73538c05c16ee5e66b8015f39028` |
 | `UniXNU/GopFramebuffer` | `#13` | `96c183498769aadd9af774ee71588570afb9b5e3` |
-| `UniXNU/DarwinBoot` | `#7` | `98f528dd3c367c22de863525449b52a0d67e343` |
+| `UniXNU/DarwinBoot` | `#7` | `98f528dd3c367c22de8635254494b52a0d67e343` |
 | `UniXNU/uefi-sheng` | `#9` | `4e782bdcb040f3e5b1754b7f11f28a75e1a98871` |
 | `UniXNU/UniXNU-sheng` | `#159` | `279a5668eb4268dfbdc4f9ec607c4edb84263460` |
 | `UniXNU/UniXNU` | `#332` | `0251c95b021d5bc023f388b63a5d9549106a6e99` |

@@ -1,5 +1,7 @@
 # GPU 核心链路源码审计记录（2026-11-29）
 
+> **Language**: 简体中文 | [English](../en/m2v/GPU_SOURCE_AUDIT_2026-11-29.md)
+
 本记录汇总 `sheng` GPU 120 Hz 优化与阶段二修复合并至 `UniXNU` 前的 7 仓源码审计结论、已闭环缺陷验证结果，以及 Chrome 158 TestUFO 稀疏采样 2:1 比例的像素坐标验证。
 
 ## 1. 审计范围与最终基线

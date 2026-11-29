@@ -1,5 +1,7 @@
 # `m2v + Turnip + Adreno740` 优化路线与核心机制
 
+> **Language**: 简体中文 | [English](../en/m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)
+
 本文档记录 `sheng`（Adreno 740，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）上 `AdrenoMetal → metal2vulkan → Turnip/IR3 → Adreno740 → GopFramebuffer` 路径的分阶段优化方法、门禁原则，以及本周期解决的 4 项核心系统机制。
 
 ## 1. 分阶段优化路线与门禁方法

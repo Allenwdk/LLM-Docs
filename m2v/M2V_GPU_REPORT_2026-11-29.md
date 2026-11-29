@@ -1,5 +1,7 @@
 # `sheng` GPU 优化与专项修复报告（2026-11-29）
 
+> **Language**: 简体中文 | [English](../en/m2v/M2V_GPU_REPORT_2026-11-29.md)
+
 本报告汇总 `sheng`（Xiaomi Pad 6S Pro，8 GiB LPDDR5X，SM8550-AB，Adreno 740 `FD740`，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）上 `m2v + Turnip + Adreno740 + GopFramebuffer` 优化（M1–M5.2）与阶段二专项修复（M5–M8）的实机测试结果、Post-`m52` 代码增量及 7 仓上游合并状态。
 
 ## 1. 验证范围与状态边界
@@ -50,7 +52,7 @@
 | 上游仓库 | PR | 合并提交 (`origin`) |
 | --- | --- | --- |
 | `UniXNU/AdrenoMetal` | [#78](https://github.com/UniXNU/AdrenoMetal/pull/78) | `a4f768f65f08cd7c1b1e33588a1d600774641049` |
-| `UniXNU/Adreno740` | [#32](https://github.com/UniXNU/Adreno740/pull/32) | `18384cb4f5ed3538c05c16ee5e66b8015f39028` |
+| `UniXNU/Adreno740` | [#32](https://github.com/UniXNU/Adreno740/pull/32) | `18384cb4f5ed73538c05c16ee5e66b8015f39028` |
 | `UniXNU/GopFramebuffer` | [#13](https://github.com/UniXNU/GopFramebuffer/pull/13) | `96c183498769aadd9af774ee71588570afb9b5e3` |
 | `UniXNU/DarwinBoot` | [#7](https://github.com/UniXNU/DarwinBoot/pull/7) | `98f528dd3c367c22de8635254494b52a0d67e343` |
 | `UniXNU/uefi-sheng` | [#9](https://github.com/UniXNU/uefi-sheng/pull/9) | `4e782bdcb040f3e5b1754b7f11f28a75e1a98871` |

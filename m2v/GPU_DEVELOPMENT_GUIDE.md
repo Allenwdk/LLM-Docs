@@ -1,5 +1,7 @@
 # `sheng` GPU 开发、审查与排障指南
 
+> **Language**: 简体中文 | [English](../en/m2v/GPU_DEVELOPMENT_GUIDE.md)
+
 本文档面向 `sheng`（Xiaomi Pad 6S Pro，SM8550-AB，Adreno 740 `FD740`，8 GiB LPDDR5X，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）的图形与显示栈开发，覆盖 `AdrenoMetal → metal2vulkan → Turnip/IR3 → Adreno740 → GopFramebuffer` 路径的性能分析、二次源码审查重点、构建验证和常见故障定位。
 
 ## 1. 上游基线
@@ -9,7 +11,7 @@
 | 仓库 | 上游 PR | 合并提交 |
 | --- | --- | --- |
 | `UniXNU/AdrenoMetal` | `#78` | `a4f768f65f08cd7c1b1e33588a1d600774641049` |
-| `UniXNU/Adreno740` | `#32` | `18384cb4f5ed3538c05c16ee5e66b8015f39028` |
+| `UniXNU/Adreno740` | `#32` | `18384cb4f5ed73538c05c16ee5e66b8015f39028` |
 | `UniXNU/GopFramebuffer` | `#13` | `96c183498769aadd9af774ee71588570afb9b5e3` |
 | `UniXNU/DarwinBoot` | `#7` | `98f528dd3c367c22de8635254494b52a0d67e343` |
 | `UniXNU/uefi-sheng` | `#9` | `4e782bdcb040f3e5b1754b7f11f28a75e1a98871` |

@@ -1,5 +1,7 @@
 # GPU 开发进度更新与 LLM-Docs 维护规范
 
+> **Language**: 简体中文 | [English](en/CONTRIBUTING.md)
+
 本规范适用于 `UniXNU/LLM-Docs` 仓库，以及向 `UniXNU` 组织提交 GPU 与显示栈相关改动的所有人类开发者与 AI 协作者。覆盖仓库包括但不限于 `UniXNU/AdrenoMetal`、`UniXNU/Adreno740`、`UniXNU/GopFramebuffer`、`UniXNU/DarwinBoot`、`UniXNU/uefi-sheng`、`UniXNU/UniXNU-sheng`、`UniXNU/UniXNU` 及后续原生图形驱动仓库。
 
 ## 1. 开发前检索
@@ -28,12 +30,12 @@
 
 ## 3. 文件职责与更新位置
 
-保持单一事实来源：当前启动参数以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准，`m2v` 当前进度以 `m2v/TODO_TRACKER.md` 为准，`native-metal` 当前进度以 `native-metal/README.md` 为准（任务增多后再增设独立跟踪表）。其他页面优先使用相对链接引用，不复制多份同步维护的表。
+保持单一事实来源：当前启动参数以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准，`m2v` 当前进度以 `m2v/TODO_TRACKER.md` 为准，`native-metal` 当前进度以 `native-metal/README.md` 为准（任务增多后再增设独立跟踪表）。其他页面优先使用相对链接引用，不复制多份同步维护的表。仓库根目录与各子目录下的中文文档在 `en/` 下保有同路径英文镜像，新增或修改文档时同步维护中英文两版及顶部语言切换链接。
 
 | 文件 | 职责与更新时机 |
 | --- | --- |
-| `README.md` | 目录索引与规范入口；新增、重命名或删除文档时同步更新 |
-| `CONTRIBUTING.md` | 开发进度更新与文档维护规范 |
+| `README.md`（`en/README.md`） | 目录索引与规范入口；新增、重命名或删除文档时同步更新 |
+| `CONTRIBUTING.md`（`en/CONTRIBUTING.md`） | 开发进度更新与文档维护规范 |
 | `m2v/TODO_TRACKER.md` | `m2v` 路线当前里程碑状态、阻塞项与待验证项；保留简短结论并链接详细依据 |
 | `m2v/GPU_BOOT_ARGS_REFERENCE.md` | 启动参数增删改、默认值、作用、解析位置与 `=0` 回退开关；未合并改动须标明待合并，不覆盖现行默认行为 |
 | `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` 架构设计、阶段门禁、优化路线与已证伪/暂缓的方案边界 |
@@ -42,6 +44,7 @@
 | `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | 跨仓源码审计与边界核对快照 |
 | `native-metal/README.md` | 原生 `Metal → Adreno 740` 进度、架构、硬件基线、阶段路线与原型结论 |
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | 原生 Metal Bundle 发现、签名、SPI、内核 ABI 与编译链接契约 |
+| `native-metal/M2V_REFERENCE_BASELINE.md` | `m2v` 实测性能、内存/BO、应用兼容性与 120 Hz 避坑参考基线（NativeGPU 对照用） |
 
 ## 4. 状态与验证证据分开记录
 
@@ -70,7 +73,7 @@
 
 ## 6. 写作、脱敏与提交规范
 
-- **写作风格**：简体中文，简洁 AOSP 风格，短句直述；先说是什么，再说怎么用。表格或代码块已说清的内容不再用正文复述；不写空泛免责声明或无操作价值的对照句。
+- **写作风格**：简体中文（原路径）与英文（`en/` 镜像）同步维护，采用简洁 AOSP 风格，短句直述；先说是什么，再说怎么用。表格或代码块已说清的内容不再用正文复述；不写空泛免责声明或无操作价值的对照句。
 - **固定标识**：仓库统一写 `组织/仓库`，PR 使用完整链接，提交尽量保留完整 SHA（短 SHA 仅作显示简称），明确区分开发提交、PR head 与合并提交。路径、符号、参数和报错原文保持原样；项目特有缩写首次出现时给出定义。
 - **可执行命令**：区分可直接运行的命令与外部参数。命令依赖外部路径或环境配置时，在代码块前说明所需环境变量，不把尖括号占位符写进可执行 shell 代码块。
 - **脱敏要求**：禁止写入个人用户名、本机绝对路径、SSH 地址/端口/密钥、设备序列号、账号凭据、会话记录，以及与技术结论无关的个人工作环境、工具或模型标识。影响复现的真实设备型号、系统版本、仓库相对路径与测试条件应保留。
@@ -101,7 +104,7 @@
 ## LLM-Docs 进度同步
 
 - 关联文档 PR / 提交：填写对应 UniXNU/LLM-Docs PR 或合并提交链接
-- 更新文件：按实际改动填写（如 `m2v/TODO_TRACKER.md`、`m2v/GPU_BOOT_ARGS_REFERENCE.md` 或 `native-metal/README.md`）
+- 更新文件：按实际改动填写（如 `m2v/TODO_TRACKER.md`、`m2v/GPU_BOOT_ARGS_REFERENCE.md` 或 `native-metal/README.md`，以及对应 `en/` 镜像）
 - 实际验证范围：构建 / 单测 / 实机（注明设备、系统版本与未验证项）
 ```
 
@@ -109,5 +112,5 @@
 
 1. **状态与证据一致**：进度状态与分项验证结果分开标明，未把设计推断、构建通过或单测通过写成实机通过。
 2. **PR 与跨仓互链完整**：GPU 代码 PR 与 `LLM-Docs` PR 已互链；跨仓依赖逐仓标明状态，代码合并后已回填实际合并 SHA。
-3. **联动文件同步**：新增/修改启动参数已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`。
+3. **联动文件与双语镜像同步**：新增/修改启动参数已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`，中文原路径与 `en/` 英文镜像保持一致。
 4. **链接与脱敏通过**：仓库内相对链接有效，命令可直接执行，无本机路径、设备序列号、凭据或无关工具标识泄漏。

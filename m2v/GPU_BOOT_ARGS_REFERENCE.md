@@ -1,5 +1,7 @@
 # `sheng` GPU 与显示启动参数参考
 
+> **Language**: 简体中文 | [English](../en/m2v/GPU_BOOT_ARGS_REFERENCE.md)
+
 本文档列出 `AdrenoMetal`、`Adreno740`、`GopFramebuffer` 与 `DarwinBoot` 提供的图形、显示与内存启动参数。所有默认开启的优化项均保留 `=0` 回退开关，用于在同一镜像上进行问题隔离与 A/B 对比。
 
 ## 1. 传递方式
