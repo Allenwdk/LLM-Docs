@@ -4,7 +4,7 @@
 | --- | --- |
 | 平台 | Xiaomi Pad7／SM7675／Adreno732，iPadOS27.0.1 24A446 |
 | 上游代码基线 | AdrenoMetal a4f768f65f08cd7c1b1e33588a1d600774641049；UniXNU 47657585ad2b357de7d544e7bd94057d0cef6c13 |
-| 发布状态 | 第一组已同步发布Draft：[AdrenoMetal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)、[UniXNU #335](https://github.com/UniXNU/UniXNU/pull/335)、[LLM-Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)；Apple目标资格待补 |
+| 发布状态 | 全部审查组按用户授权同步发布为Draft；第一组为[Metal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)／[core #335](https://github.com/UniXNU/UniXNU/pull/335)／[Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)，后组链接同批补齐 |
 | 既有PR | [AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)独立处理命令缓冲公开监视器死锁；本轮不重复携带 |
 | 证据约定 | 宿主移植回归、集成构建和用户实机反馈分别报告；原生私有接口实际调用／逐位结果未取得 |
 
@@ -20,3 +20,9 @@
 | 后续门禁 | Apple目标编译／签名及同上游分支实机回归；core合并前对齐Metal正式提交 |
 
 | 本地代码head | AdrenoMetal `e8a869150edf7c35b4687a9e39824a4491702d8a`；UniXNU `99fbf92748949e84c85b3ae21db360e67736d980` |
+
+## 2. 复制优化与原生反馈对照
+
+动作／区域裁剪与同命令缓冲相邻pass保留在独立提交中。其他编码器、事件与commit前物化，精确匹配view身份；native feedback默认关闭。固定C接口负载32→22→6条、81920→59392→18432B属于集成主机负载，实机仅用户主观A／B略流畅，未采集帧时间。干净上游移植32项回归通过，native feedback开启；Apple目标资格待补。
+
+本地代码head：AdrenoMetal `378d1136a18179fc6e0849b4d25ee6a673ffc878`；UniXNU `41c611c384d28b87b1d6befb052f43339f92bb3b`。三仓PR同批发布，真实链接在本组正文和总表中补齐。

@@ -29,4 +29,6 @@
 
 ## Uke 原神上游正确性修复
 
-Draft已发布（[Metal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)／[core #335](https://github.com/UniXNU/UniXNU/pull/335)／[Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)）：FIFO预留清理、压缩资产用途、分离D32／S8及aspect读取；干净移植31项与16轮C接口通过，Apple目标资格待补。[依赖与验证](UKE_GENSHIN_UPSTREAM_REVIEW.md)
+第一组Draft已发布（[Metal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)／[core #335](https://github.com/UniXNU/UniXNU/pull/335)／[Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)）：FIFO预留清理、压缩资产用途、分离D32／S8及aspect读取；干净移植31项与16轮C接口通过，Apple目标资格待补。[依赖与验证](UKE_GENSHIN_UPSTREAM_REVIEW.md)
+
+本轮新增独立复制优化／native feedback对照审查提交，验证和未决门禁见[Uke上游审查](UKE_GENSHIN_UPSTREAM_REVIEW.md)。
