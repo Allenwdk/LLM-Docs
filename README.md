@@ -1,11 +1,17 @@
 # Docs 目录索引
 
-本目录存放 `sheng` 平台 `metal2vulkan` / `AdrenoMetal` / `Turnip` / `Adreno740` / `GopFramebuffer` 的开发指南、参数参考、测试报告、源码审计与任务进度文档。
+本目录存放 `sheng` 平台图形与显示栈的开发指南、架构路线、参数参考、测试报告、源码审计及原生驱动研究方案。
 
-## 文档列表
+## `m2v/` — `metal2vulkan` / `AdrenoMetal` / `Turnip` / `Adreno740` / `GopFramebuffer`
 
-- [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)：`sheng` GPU 性能分析、二次源码审查重点、跨平台构建验证、多仓发布顺序与故障定位指南
+- [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)：性能分析、8 GiB 内存治理、二次源码审查重点、跨平台构建验证、多仓合并顺序与常见故障定位指南
+- [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)：P0–P3 与阶段二优化路线、门禁方法、C2 `CAMetalLayer` 三帧卡死根因、3 级直扫流水线、`3D-0` / `P0-B1` 与系统 120 Hz 解锁说明
 - [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)：`AdrenoMetal`、`Adreno740`、`GopFramebuffer` 与 `DarwinBoot` 启动参数及 `=0` 回退开关参考
 - [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md)：M1–M5.2 GPU 120 Hz 优化、M5–M8 专项修复、Post-`m52` 增量与 7 仓上游合并汇总报告
 - [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md)：7 仓上游合并前源码审计记录与 Chrome 158 TestUFO 稀疏采样像素坐标验证
-- [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)：M1–M9 任务完成状态与待验证项跟踪表
+- [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)：M1–M9 完成状态与待执行的合并后整包实机回归项
+
+## `native-metal/` — 原生 `Metal → Adreno 740` 长期研究方案
+
+- [native-metal/README.md](native-metal/README.md)：Adreno 740 实测硬件基线与上限、BusyBox + Rust + C++ PM4 架构分工、7 项工程契约、Milestone 0 / Phase 1–6 路线与 120 Hz 三档验收标准
+- [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)：macOS 27.3 `arm64e` 原生 Metal Bundle 发现与签名契约、私有 SPI 清单、内核 ABI、无 Vulkan 着色器编译链与 Rust PAC 符号重映射
