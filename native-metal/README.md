@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/README.md)
 
-本文档归档脱离 `metal2vulkan-runtime` 与 Vulkan/Turnip 运行时的原生 `Metal → Adreno 740` 长期架构方案、Adreno 740 硬件实测基线与分阶段路线。当前主线交付仍采用 `m2v + Turnip` 架构（见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)），推进原生驱动时的 `m2v` 实测对标指标与系统 120 Hz 避坑参考见 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)。
+本文档归档脱离 `metal2vulkan-runtime` 与 Vulkan/Turnip 运行时的原生 `Metal → Adreno 740` 长期架构方案、Adreno 740 硬件实测基线与分阶段路线。当前主线交付与对照体系并存：`m2v + Turnip` 开发指南见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)，推进原生驱动时的 `m2v` 实测对标指标与系统 120 Hz 避坑参考见 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)，**当前 `NativeMetal` 桌面渲染进度、PR 合并记录、负结果与 Phase 5 性能优化 TODO 见 [TODO_TRACKER.md](TODO_TRACKER.md)**。
 
 ## 1. Adreno 740（`sheng`）实测硬件契约与上限
 

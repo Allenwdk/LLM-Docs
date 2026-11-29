@@ -19,6 +19,7 @@
 ## `native-metal/` — 原生 `Metal → Adreno 740` 长期研究方案
 
 - [native-metal/README.md](native-metal/README.md)：Adreno 740 实测硬件基线与上限、BusyBox + Rust + C++ PM4 架构分工、7 项工程契约、Milestone 0 / Phase 1–6 路线与 120 Hz 三档验收标准
+- [native-metal/TODO_TRACKER.md](native-metal/TODO_TRACKER.md)：`NativeMetal` macOS 27.3 桌面渲染当前进度、`UniXNU/NativeMetal` 待合并 PR 汇总、已确认负结果与 Phase 5/6 性能优化 TODO
 - [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)：macOS 27.3 `arm64e` 原生 Metal Bundle 发现与签名契约、私有 SPI 清单、内核 ABI、无 Vulkan 着色器编译链与 Rust PAC 符号重映射
 - [native-metal/M2V_REFERENCE_BASELINE.md](native-metal/M2V_REFERENCE_BASELINE.md)：`m2v` 阶段实测性能、CPU 拆解、内存/BO、应用兼容性与 120 Hz 系统避坑参考基线（NativeGPU 推进对照用）
 - [native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](native-metal/NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)：`NativeAdrenoMetalV2` `bot-debug` 点亮与 `nm01–nm04a` 120 Hz 优化报告、代码审查闭环及本地 CDC 视频录制工具用法
