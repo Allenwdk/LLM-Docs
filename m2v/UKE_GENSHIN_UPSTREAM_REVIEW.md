@@ -32,3 +32,13 @@
 上游草稿将共同D32S8存储设为opt-in，`m2v-ds-shared=1`或值型标记显式启用。先完整校验描述，首次GPU／view／参数访问后存储身份固定；公开view保留父描述符grants。集成主机16pass／4提交对照：独立28条，共用与普通组合附件均0条，逐位一致。C实机用户感觉相对B无明显变化，实际命中率／帧时间未测。干净上游移植opt-in开启时34项通过；未进行默认值推广。
 
 本地代码head：AdrenoMetal `3075b87810b24c595dbed4a49ee40266f1d2ba53`；UniXNU `ccbf929299a425281a72234786c87539bab7c9d9`。三仓PR同批发布，真实链接在本组正文和总表中补齐。
+
+## 4. 原生分离接口实验稿
+
+Turnip私有query／begin v1针对独立optimal tiled D32／S8，单采样2D同尺寸单mip／layer，无resolve／高级flags；m2v分别追踪两图layout／manifest／retirement。深度LRZ／UBWC与模板FDL分别跟随来源，私有pair暂不参与pass fusion。该跨仓ABI需要配套Mesa补丁，标准Vulkan契约保持原样。
+
+本地上游草稿保持opt-in，移除普通设备创建时自动执行的GPUprobe；`split_ds::probe`仅显式调用。D集成用户反馈略流畅，但未取得可读private_begins／逐位结果；全场景回退覆盖率未测。干净上游移植35项fallback回归通过。宿主入口契约通过和集成arm64e签名不作为原生GPU逐位资格。Mesa补丁在上游记录序列的临时索引中可三方干净应用；该上游组合仍需编译、LRZ／GMEM／BO与实机门禁，故配套core草稿暂不把该补丁加入默认compiler列表。
+
+原生实验稿只收集设计反馈，补齐上述门禁前不进入生产默认配置。
+
+本地代码head：AdrenoMetal `324f6e172721523b803d75d0d76a33b592441a01`；UniXNU `0f8cf85ccc4ceec4c562803bb772d1233e8b8c9a`。三仓PR同批发布，真实链接在本组正文和总表中补齐。

@@ -34,3 +34,5 @@
 本轮新增独立复制优化／native feedback对照审查提交，验证和未决门禁见[Uke上游审查](UKE_GENSHIN_UPSTREAM_REVIEW.md)。
 
 本轮新增独立opt-in共用存储审查提交，验证和未决门禁见[Uke上游审查](UKE_GENSHIN_UPSTREAM_REVIEW.md)。
+
+本轮新增独立私有原生分离DS实验审查提交，验证和未决门禁见[Uke上游审查](UKE_GENSHIN_UPSTREAM_REVIEW.md)。
