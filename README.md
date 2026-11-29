@@ -2,6 +2,9 @@
 
 本目录存放 `sheng` 平台图形与显示栈的开发指南、架构路线、参数参考、测试报告、源码审计及原生驱动研究方案。
 
+> [!IMPORTANT]
+> 向 `UniXNU` 提交 GPU 或显示栈相关 PR 时，必须同步更新本仓库进度并在代码 PR 与 `LLM-Docs` PR 中互链。开工前与提 PR 前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)（包含开发前检索、文件职责、证据分级、负结果记录、脱敏与提交检查清单）。
+
 ## `m2v/` — `metal2vulkan` / `AdrenoMetal` / `Turnip` / `Adreno740` / `GopFramebuffer`
 
 - [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)：性能分析、8 GiB 内存治理、二次源码审查重点、跨平台构建验证、多仓合并顺序与常见故障定位指南
