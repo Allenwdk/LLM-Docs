@@ -4,7 +4,7 @@
 | --- | --- |
 | 平台 | Xiaomi Pad7／SM7675／Adreno732，iPadOS27.0.1 24A446 |
 | 上游代码基线 | AdrenoMetal a4f768f65f08cd7c1b1e33588a1d600774641049；UniXNU 47657585ad2b357de7d544e7bd94057d0cef6c13 |
-| 发布状态 | 全部审查组按用户授权同步发布为Draft；第一组为[Metal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)／[core #335](https://github.com/UniXNU/UniXNU/pull/335)／[Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)，后组链接同批补齐 |
+| 发布状态 | 四组全部已发布为Draft并互链；见下表。按1→2→3→4依赖推进，未合并 |
 | 既有PR | [AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)独立处理命令缓冲公开监视器死锁；本轮不重复携带 |
 | 证据约定 | 宿主移植回归、集成构建和用户实机反馈分别报告；原生私有接口实际调用／逐位结果未取得 |
 
@@ -25,10 +25,22 @@
 
 动作／区域裁剪与同命令缓冲相邻pass保留在独立提交中。其他编码器、事件与commit前物化，精确匹配view身份；native feedback默认关闭。固定C接口负载32→22→6条、81920→59392→18432B属于集成主机负载，实机仅用户主观A／B略流畅，未采集帧时间。干净上游移植32项回归通过，native feedback开启；Apple目标资格待补。
 
-本地代码head：AdrenoMetal `378d1136a18179fc6e0849b4d25ee6a673ffc878`；UniXNU `41c611c384d28b87b1d6befb052f43339f92bb3b`。三仓PR同批发布，真实链接在本组正文和总表中补齐。
+本地代码head：AdrenoMetal `378d1136a18179fc6e0849b4d25ee6a673ffc878`；UniXNU `41c611c384d28b87b1d6befb052f43339f92bb3b`。三仓PR已发布并互链，见下方总表。
 
 ## 3. 首次共用存储候选
 
 上游草稿将共同D32S8存储设为opt-in，`m2v-ds-shared=1`或值型标记显式启用。先完整校验描述，首次GPU／view／参数访问后存储身份固定；公开view保留父描述符grants。集成主机16pass／4提交对照：独立28条，共用与普通组合附件均0条，逐位一致。C实机用户感觉相对B无明显变化，实际命中率／帧时间未测。干净上游移植opt-in开启时34项通过；未进行默认值推广。
 
-本地代码head：AdrenoMetal `3075b87810b24c595dbed4a49ee40266f1d2ba53`；UniXNU `ccbf929299a425281a72234786c87539bab7c9d9`。三仓PR同批发布，真实链接在本组正文和总表中补齐。
+本地代码head：AdrenoMetal `3075b87810b24c595dbed4a49ee40266f1d2ba53`；UniXNU `ccbf929299a425281a72234786c87539bab7c9d9`。三仓PR已发布并互链，见下方总表。
+
+
+## 已发布审查系列
+
+| 组 | 范围 | AdrenoMetal | UniXNU | LLM-Docs |
+| --- | --- | --- | --- | --- |
+| 1 | 正确性修复 | [#80](https://github.com/UniXNU/AdrenoMetal/pull/80) | [#335](https://github.com/UniXNU/UniXNU/pull/335) | [#3](https://github.com/UniXNU/LLM-Docs/pull/3) |
+| 2 | 复制优化 | [#81](https://github.com/UniXNU/AdrenoMetal/pull/81) | [#336](https://github.com/UniXNU/UniXNU/pull/336) | [#4](https://github.com/UniXNU/LLM-Docs/pull/4) |
+| 3 | opt-in共用存储 | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
+| 4 | 原生分离DS实验 | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
+
+全部保持Draft；当前组3。后组合并前须先合并依赖，再对齐正式gitlink；Apple目标CI与原生GPU资格分别按正文门禁验收。
