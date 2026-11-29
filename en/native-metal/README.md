@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../native-metal/README.md) | English
 
-This document archives the long-term native `Metal → Adreno 740` architecture independent of `metal2vulkan-runtime` and Vulkan/Turnip, measured Adreno 740 hardware baselines, and the phased implementation roadmap. Mainline delivery currently still uses `m2v + Turnip` (see [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)); for measured `m2v` comparison targets and 120 Hz system pitfalls when advancing the native driver, see [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md).
+This document archives the long-term native `Metal → Adreno 740` architecture independent of `metal2vulkan-runtime` and Vulkan/Turnip, measured Adreno 740 hardware baselines, and the phased implementation roadmap. Mainline delivery and the native comparison track coexist: see [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md) for the `m2v + Turnip` guide, [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md) for measured `m2v` comparison targets and 120 Hz pitfalls, and **[TODO_TRACKER.md](TODO_TRACKER.md) for current `NativeMetal` desktop rendering progress, PR merge records, negative results, and Phase 5 performance TODOs**.
 
 ## 1. Measured Adreno 740 (`sheng`) Hardware Contract and Ceilings
 
