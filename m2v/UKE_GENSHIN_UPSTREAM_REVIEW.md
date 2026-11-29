@@ -4,7 +4,7 @@
 | --- | --- |
 | 平台 | Xiaomi Pad7／SM7675／Adreno732，iPadOS27.0.1 24A446 |
 | 上游代码基线 | AdrenoMetal a4f768f65f08cd7c1b1e33588a1d600774641049；UniXNU 47657585ad2b357de7d544e7bd94057d0cef6c13 |
-| 发布状态 | 本地审查分支，尚未推送或创建PR；发布时在本页与每组代码PR正文回填真实链接 |
+| 发布状态 | 第一组已同步发布Draft：[AdrenoMetal #80](https://github.com/UniXNU/AdrenoMetal/pull/80)、[UniXNU #335](https://github.com/UniXNU/UniXNU/pull/335)、[LLM-Docs #3](https://github.com/UniXNU/LLM-Docs/pull/3)；Apple目标资格待补 |
 | 既有PR | [AdrenoMetal #79](https://github.com/UniXNU/AdrenoMetal/pull/79)独立处理命令缓冲公开监视器死锁；本轮不重复携带 |
 | 证据约定 | 宿主移植回归、集成构建和用户实机反馈分别报告；原生私有接口实际调用／逐位结果未取得 |
 
@@ -17,6 +17,6 @@
 | 宿主移植 | 干净上游基线Linux llvmpipe＋Khronos层，31项通过；16轮C接口绑定／提前释放／提交完成通过；runtime未提交预留回归128次循环及后继推进通过，validation watch通过 |
 | 实机依据 | Uke集成修复版a6523bc6d82e用户确认大世界正常；该集成版还含iPadOS、视频及既有修复，上游审查分支须独立完成Apple目标资格 |
 | 代码范围 | 不带临时队列采样、自动GPU自检、性能默认开关或原生私有ABI |
-| 后续门禁 | Apple目标编译／签名及同上游分支实机回归；PR互链回填 |
+| 后续门禁 | Apple目标编译／签名及同上游分支实机回归；core合并前对齐Metal正式提交 |
 
 | 本地代码head | AdrenoMetal `e8a869150edf7c35b4687a9e39824a4491702d8a`；UniXNU `99fbf92748949e84c85b3ae21db360e67736d980` |
