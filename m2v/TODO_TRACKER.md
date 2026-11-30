@@ -36,4 +36,4 @@
 
 ## Uke 合成工作线程调度
 
-本地候选待发布：合并worker-start QoS、编码参考策略继承和围栏watcher QoS接线。生产移植版已获用户流畅度验收；上游独立导出树与实际验证范围见 [开发指南](GPU_DEVELOPMENT_GUIDE.md#uke-合成工作线程调度策略)。
+PR 已发布，待上游审查：合并worker-start QoS、编码参考策略继承和围栏watcher QoS接线。生产移植版已获用户流畅度验收；上游独立导出树与实际验证范围见 [开发指南](GPU_DEVELOPMENT_GUIDE.md#uke-合成工作线程调度策略)。

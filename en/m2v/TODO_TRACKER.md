@@ -36,4 +36,4 @@
 
 ## Uke compositor worker scheduling
 
-Local candidate awaiting publication: combine worker-start QoS, adopted encoder policy propagation and fence watcher QoS integration. The owner accepted smooth switching on the production port; standalone upstream export and validation scope are in the [development guide](GPU_DEVELOPMENT_GUIDE.md#uke-compositor-worker-scheduling-policy).
+PRs published, awaiting upstream review: combine worker-start QoS, adopted encoder policy propagation and fence watcher QoS integration. The owner accepted smooth switching on the production port; standalone upstream export and validation scope are in the [development guide](GPU_DEVELOPMENT_GUIDE.md#uke-compositor-worker-scheduling-policy).

@@ -99,7 +99,7 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| 状态 | 本地候选，待审查后发布；配套 `UniXNU/AdrenoMetal` 与 `UniXNU/UniXNU` |
+| 状态 | PR 已发布，待上游审查；配套 `UniXNU/AdrenoMetal` 与 `UniXNU/UniXNU` |
 | 适用平台 | Xiaomi Pad 7／SM7675／Adreno 732，iPadOS 27.0.1 24A446 |
 | 问题 | 编码线程继承CoreAnimation调度策略后主要优先级54；runtime四个工作者仅请求QoS时主要37。较早基线的提交／完成线程主要31 |
 | 方案 | 就绪前安装worker-start回调并设置交互QoS；编码线程继承参考策略后向runtime工作者复制Mach时间约束或固定策略；Darwin围栏watcher继承请求者QoS和相对优先级 |
@@ -108,3 +108,12 @@
 | 实机范围 | 用户主观验收；修复后优先级与帧时间尚未复测。生产移植版使用m2v `28b527f39`，上游审查稿保持官方 `87a869f7` 加原补丁系列 |
 
 新增C入口 `nmb_device_open_with_worker_start` 保留旧入口行为。回调必须线程安全、迅速返回、在进程生命周期内有效，且不得回调设备。普通客户端与编译／缓存辅助线程保持现有调度行为。完整调度修复作为同一项变更审查，构建仓负责消费端补丁选择、gitlink和Turnip补丁接线。
+
+
+## Related pull requests
+
+- AdrenoMetal implementation: https://github.com/UniXNU/AdrenoMetal/pull/84
+- UniXNU build and Turnip integration: https://github.com/UniXNU/UniXNU/pull/346
+- LLM-Docs evidence and progress: https://github.com/UniXNU/LLM-Docs/pull/7
+
+Merge the AdrenoMetal implementation first, then align the UniXNU gitlink with its merged commit. This is one coordinated compositor scheduling fix.

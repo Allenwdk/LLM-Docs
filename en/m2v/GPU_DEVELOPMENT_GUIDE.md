@@ -99,7 +99,7 @@ Changes touching the GPU, kernel, drivers, runtime, or cross-process ABI require
 
 | Item | Result |
 | --- | --- |
-| Status | Local candidate awaiting owner review before publication; coordinated changes in `UniXNU/AdrenoMetal` and `UniXNU/UniXNU` |
+| Status | PRs published, awaiting upstream review; coordinated changes in `UniXNU/AdrenoMetal` and `UniXNU/UniXNU` |
 | Platform | Xiaomi Pad 7 / SM7675 / Adreno 732, iPadOS 27.0.1 24A446 |
 | Problem | The encoder adopts CoreAnimation scheduling and runs mainly at priority 54. QoS-only runtime workers remain mainly at 37; an earlier baseline's submit/completion workers were mainly at 31 |
 | Change | Install the worker-start callback before ready notification; request interactive QoS; propagate the encoder's adopted Mach time-constraint or fixed policy to runtime workers. The Darwin fence watcher inherits requester QoS and relative priority |
@@ -108,3 +108,12 @@ Changes touching the GPU, kernel, drivers, runtime, or cross-process ABI require
 | Hardware scope | Subjective owner acceptance; post-fix priorities and frame times were not measured. The production port uses m2v `28b527f39`; the upstream candidate retains official `87a869f7` plus its existing patch series |
 
 The additive C entry `nmb_device_open_with_worker_start` preserves the original entry's behavior. Its process-lifetime callback must be thread-safe, return promptly and avoid calling back into the device. Ordinary clients and compiler/cache helpers retain their policies. Review this as one scheduling change; the build repository selects the consumer patch, gitlink and Turnip patch.
+
+
+## Related pull requests
+
+- AdrenoMetal implementation: https://github.com/UniXNU/AdrenoMetal/pull/84
+- UniXNU build and Turnip integration: https://github.com/UniXNU/UniXNU/pull/346
+- LLM-Docs evidence and progress: https://github.com/UniXNU/LLM-Docs/pull/7
+
+Merge the AdrenoMetal implementation first, then align the UniXNU gitlink with its merged commit. This is one coordinated compositor scheduling fix.
