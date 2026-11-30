@@ -86,3 +86,15 @@ defaults write "$SAFARI_PLIST" SafariVersionForExperimentalFeatures -string "$SA
 defaults write "$SAFARI_PLIST" WebKitExperimentalPreferPageRenderingUpdatesNear60FPSEnabled -bool false
 killall cfprefsd 2>/dev/null || true
 ```
+
+## 6. Next Stage: `m2v` High-ROI Incremental Native-ization (N0–N4)
+
+Without touching the standalone `NativeAdrenoMetalV2` repository, the next stage on the `m2v` mainline follows a "cold/hot split + selective native replacement of highest-ROI hot paths" model rather than a full runtime rewrite:
+
+- **N0**: Collect per-CB correlated traces and wired-memory peak attribution; freeze POD batch schema and `MetalPipelineLayout` / `tu_darwin_metal_*` contracts.
+- **N1 (First Strike)**: Frontend POD command batching + batched FFI (`nmb_render_encode_batch`) + semantically sound binding deduplication (`m2v-cmd-batch=0/1`).
+- **N2**: Intra-batch dependency-safe pass fusion and qualified large-area GMEM evaluation (including hardware bounds verification for `no_linear_height4_pad`).
+- **N3 (Parallelizable)**: Bucketed BO reuse, stable GPU VA, and pressure-aware eviction in `tu_knl_darwin.cc` + `Adreno740`; separate per-frame trace investigation for `[mfb e1]` presentation sync.
+- **N4**: Co-located native 2D compositing executor inside Turnip Darwin emitting direct A740 PM4, sharing `tu_bo`, unified submission arbiter, and Method 19, with whole-CB/whole-pass fallback to `m2v`.
+
+See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetry, metric caveats, the 5 engineering contracts, exact file targets, and milestone gates, and [TODO_TRACKER.md](TODO_TRACKER.md) for progress tracking.

@@ -86,3 +86,15 @@ defaults write "$SAFARI_PLIST" SafariVersionForExperimentalFeatures -string "$SA
 defaults write "$SAFARI_PLIST" WebKitExperimentalPreferPageRenderingUpdatesNear60FPSEnabled -bool false
 killall cfprefsd 2>/dev/null || true
 ```
+
+## 6. 下一阶段：`m2v` 链路高 ROI 渐进原生化（N0–N4）
+
+在保持 `NativeAdrenoMetalV2` 独立演进的前提下，`m2v` 主线下一阶段按「冷热分离 + 渐进替换最高 ROI 热路径」推进，不重写整套运行时：
+
+- **N0**：补齐每 CB 关联 trace 与 Wired 峰值拆解，冻结 POD 批格式与 `MetalPipelineLayout` / `tu_darwin_metal_*` 契约。
+- **N1（第一刀）**：前端 POD 批量命令流 + 批量跨 FFI（`nmb_render_encode_batch`）+ 语义等价绑定去重（开关 `m2v-cmd-batch=0/1`）。
+- **N2**：基于批量命令的相邻安全 Pass 融合与合格大面积 Pass GMEM 评估（含 `no_linear_height4_pad` 硬件边界验证）。
+- **N3（可并行）**：`tu_knl_darwin.cc` + `Adreno740` 分桶 BO 复用、稳定 GPU VA 与压力回收；`[mfb e1]` 呈现同步独立按帧排查。
+- **N4**：在 Turnip Darwin 库内共置原生 2D 合成执行器直出 A740 PM4，共用 `tu_bo`/统一提交仲裁器/Method 19，未覆盖特性整 CB/整 pass 回退 `m2v`。
+
+完整基线数据、口径校正、五项工程契约、精确代码落点与各里程碑验收门禁见 [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md)，进度跟踪见 [TODO_TRACKER.md](TODO_TRACKER.md)。

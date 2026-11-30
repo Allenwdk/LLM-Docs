@@ -2,7 +2,7 @@
 
 > **Language**: [简体中文](../../m2v/TODO_TRACKER.md) | English
 
-- **Last Updated**: 2026-11-29
+- **Last Updated**: 2026-12-01
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Test Conditions**: Visual verification uses native CDC serial captures taken outside timed windows; frame rate is measured from `GopFramebuffer` `CTL_FLUSH` display-confirmed distinct-content full-window FPS plus P50/P95/P99; stale windows and `Saved Application State` are cleared before/after runs; GPU clock is locked to `680 MHz` via `gpu-dcvs-min=8`
 
@@ -33,3 +33,23 @@
   - Outcome: Reported system-wide 120 fps achievable; comparison against M7 Chrome 158 direct scanout (`118.01 fps`) and 3K blur (`119.44–119.66 fps`) baselines not recorded
   - Next steps: Backfill the upstream `Switch` source list, quantitative performance comparisons, and hardware regression data; M9.4 full-package regression should cover system-wide 120 fps scenarios
 - [ ] **M9.4 (Pending: Post-Merge Full-Package Hardware Regression)**: Build a `sheng` RAM-boot image from merged `origin/main` and verify on hardware: (1) PCQQ hardware GPU rendering and CDC capture; (2) M6.5 on-device `vm_stat` / descriptor pool memory usage; (3) `GopFramebuffer@96c18349` CDC snapshot-lock regression
+
+## Phase 4: `m2v` Pipeline High-ROI Incremental Native-ization (N0–N4)
+
+See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetry, architecture contracts, and acceptance gates (does not touch the standalone `NativeAdrenoMetalV2` repository).
+
+- [ ] **N0 (Baseline Decomposition & Contract Freeze)**: Capture per-CB correlated traces across window drag, Stage Manager, Control Center, and Chrome plus idle/desktop/Chrome wired-memory attribution; audit patch `0005` deduplication coverage and freeze POD batch schema, `MetalPipelineLayout`, and `tu_darwin_metal_*` contracts
+  - Progress status: Pending
+  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified (Evidence type: 46-minute hardware baseline observation + architectural design)
+- [ ] **N1 (First Strike: Frontend POD Command Batching + Batched FFI + State Deduplication)**: Build compact POD batches on top of `EncodeBatch` in `AdrenoMetal/NativeBridgeMetalFrontend.mm`, dispatch via versioned `nmb_render_encode_batch` in `NativeMetalObjects.h/.rs` into `m2v`, complete semantically sound intra-encoder bind deduplication, and run interleaved A/B via `m2v-cmd-batch=0/1`
+  - Progress status: Pending
+  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
+- [ ] **N2 (Intra-Batch Pass Fusion + Qualified Large-Area GMEM)**: Fuse dependency-safe adjacent passes sharing attachments on the N1 batch stream, evaluate GMEM by GPU time / DRAM traffic / present P95/P99, and verify A740 trailing-row bounds for `no_linear_height4_pad`
+  - Progress status: Pending
+  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
+- [ ] **N3 (Parallelizable: Bucketed BO Reuse + Stable GPU VA + Pressure Eviction)**: Implement fence-deferred recycling, stable GPU VA, and pressure-aware residency caps in `tu_knl_darwin.cc` + `Adreno740` (building on locally pending `preflight O(1)` and Wired mitigations); investigate `[mfb e1]` presentation sync independently via per-frame traces
+  - Progress status: Pending
+  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
+- [ ] **N4 (In-Turnip Native 2D Compositing Executor Emitting Direct PM4)**: Co-locate the native executor (`tu_darwin_metal_*`) and unified submission arbiter inside `mesa-work`, taking over capability-matched passes incrementally (N4.1 standalone slice → N4.2 WindowServer hot path → N4.3 Chrome/FP16/blur/compute) with whole-CB/whole-pass pre-execution fallback to `m2v`
+  - Progress status: Pending
+  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified

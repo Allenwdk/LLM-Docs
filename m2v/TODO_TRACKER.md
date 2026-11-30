@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/TODO_TRACKER.md)
 
-- **更新时间**：2026-11-29
+- **更新时间**：2026-12-01
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **测试条件**：视觉核验使用置于计时窗外的 CDC 串口原图；帧率以 `GopFramebuffer` `CTL_FLUSH` 显示端确认的新内容完整窗口 FPS 及 P50/P95/P99 为准；测试前后清理残留窗口与 `Saved Application State`；GPU 频率通过 `gpu-dcvs-min=8` 锁定 `680 MHz`
 
@@ -33,3 +33,23 @@
   - 结果：通报全局 120 fps 可达成；与 M7 Chrome 158 直扫 `118.01 fps`、3K 模糊 `119.44–119.66 fps` 基线的对比未记录
   - 下一步：补充上游 `Switch` 优化来源与清单、量化性能对比与实机回归数据；M9.4 整包回归应覆盖全局 120 fps 场景
 - [ ] **M9.4（待执行：合并后整包实机回归）**：基于合并后的 `origin/main` 构建 `sheng` RAM 启动镜像并实机验证：① PCQQ 硬件 GPU 渲染与 CDC 截图；② M6.5 实机 `vm_stat` / descriptor pool 内存占用；③ `GopFramebuffer@96c18349` CDC 快照锁回归
+
+## 阶段四：`m2v` 链路高 ROI 渐进原生化（N0–N4）
+
+完整基线数据、架构契约与验收门禁见 [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md)（不动 `NativeAdrenoMetalV2` 仓库）。
+
+- [ ] **N0（基线拆解与契约冻结）**：补齐窗口拖动、台前调度、控制中心、Chrome 每 CB 关联 trace 与空闲/桌面/Chrome 三档 Wired 归因；核对 `0005` 补丁去重边界并冻结 POD 批格式、`MetalPipelineLayout` 与 `tu_darwin_metal_*` 契约
+  - 进度状态：待处理
+  - 验证结果：构建：未验证；单测：未验证；实机：未验证（证据类型：46 分钟实机基线观测 + 架构设计）
+- [ ] **N1（第一刀：前端 POD 批量命令流 + 批量跨 FFI + 状态去重）**：在 `AdrenoMetal/NativeBridgeMetalFrontend.mm` 现有 `EncodeBatch` 上构建紧凑 POD 批，通过 `NativeMetalObjects.h/.rs` 版本化批量入口 `nmb_render_encode_batch` 驱动 `m2v`，补全语义等价绑定去重；开关 `m2v-cmd-batch=0/1` 交错 A/B
+  - 进度状态：待处理
+  - 验证结果：构建：未验证；单测：未验证；实机：未验证
+- [ ] **N2（批量命令上的 Pass 融合 + 合格大面积 Pass GMEM）**：在 N1 批流上合并同附件依赖安全 pass，按 GPU 时间/DRAM 流量/上屏 P95/P99 评估 GMEM，并验证 `no_linear_height4_pad` 硬件尾行边界
+  - 进度状态：待处理
+  - 验证结果：构建：未验证；单测：未验证；实机：未验证
+- [ ] **N3（可并行：BO 分桶复用 + 稳定 GPU VA + 压力淘汰）**：在 `tu_knl_darwin.cc` + `Adreno740` 实现按 fence 延迟回收、稳定 GPU VA 与内存压力上限（与本地待合并的 `preflight O(1)` 及 Wired 止血项协同）；`[mfb e1]` 呈现同步独立按帧 trace 排查
+  - 进度状态：待处理
+  - 验证结果：构建：未验证；单测：未验证；实机：未验证
+- [ ] **N4（Turnip 内部原生 2D 合成执行器直出 PM4）**：在 `mesa-work` 共置原生执行器（`tu_darwin_metal_*`）与统一提交仲裁器，按能力表分批接管 BGRA8 2D 合成（N4.1 独立切片 → N4.2 WindowServer 热路径 → N4.3 Chrome/FP16/blur/compute），未覆盖特性整 CB/整 pass 回退 `m2v`
+  - 进度状态：待处理
+  - 验证结果：构建：未验证；单测：未验证；实机：未验证

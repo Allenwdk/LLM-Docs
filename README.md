@@ -11,6 +11,7 @@
 
 - [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)：性能分析、8 GiB 内存治理、二次源码审查重点、跨平台构建验证、多仓合并顺序与常见故障定位指南
 - [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)：P0–P3 与阶段二优化路线、门禁方法、C2 `CAMetalLayer` 三帧卡死根因、3 级直扫流水线、`3D-0` / `P0-B1` 与系统 120 Hz 解锁说明
+- [m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)：`m2v` 链路高 ROI 渐进原生化路线（N0–N4）：冷热分离、前端 POD 批量跨 FFI、Pass 融合/GMEM、BO 复用与 Turnip 内置原生 2D 执行器契约
 - [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)：`AdrenoMetal`、`Adreno740`、`GopFramebuffer` 与 `DarwinBoot` 启动参数及 `=0` 回退开关参考
 - [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md)：M1–M5.2 GPU 120 Hz 优化、M5–M8 专项修复、Post-`m52` 增量与 7 仓上游合并汇总报告
 - [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md)：7 仓上游合并前源码审计记录与 Chrome 158 TestUFO 稀疏采样像素坐标验证

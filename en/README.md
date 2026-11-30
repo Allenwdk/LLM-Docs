@@ -11,6 +11,7 @@ This repository stores development guides, architecture roadmaps, boot-arg refer
 
 - [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md): Performance analysis, 8 GiB memory governance, second-pass source review focus areas, cross-platform build checks, multi-repo merge order, and common troubleshooting
 - [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md): P0–P3 and Phase 2 optimization roadmap, gating methodology, C2 `CAMetalLayer` 3-frame stall root cause, 3-stage direct-scanout pipeline, `3D-0` / `P0-B1`, and system-wide 120 Hz unlock
+- [m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md): `m2v` pipeline high-ROI incremental native-ization roadmap (N0–N4): cold/hot split, frontend POD batched FFI, pass fusion/GMEM, BO reuse, and in-Turnip native 2D executor contracts
 - [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md): Boot arguments and `=0` fallback toggles for `AdrenoMetal`, `Adreno740`, `GopFramebuffer`, and `DarwinBoot`
 - [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md): Consolidated report covering M1–M5.2 GPU 120 Hz optimization, M5–M8 targeted fixes, post-`m52` increments, and the 7-repo upstream merge
 - [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md): Pre-merge source audit across 7 repositories and Chrome 158 TestUFO sparse-sampling pixel-coordinate proof
