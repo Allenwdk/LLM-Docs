@@ -18,7 +18,7 @@ The hotspots below come from a 46-minute mixed-workload hardware diagnostic capt
 | **CPU Encoding vs. GPU Execution** | `H frame-gpu` finishes `<8 ms` on `88.4%` of frames (`commit-to-complete` mean `3.93 ms`), but `[gpu jobs] >8ms=2195, >16ms=89, longest=123ms` (some slow frames have only `15–28 KiB` IBs); `H frame-enc` spends `4–16+ ms` on `33.1%` (`14,674`) of frames, `J scheduled wait` totals `13.37 s`, `RT2 submit` totals `7.40 s` | The hot path pays a **4-layer serialization/state-machine tax**: `NativeBridgeMetalFrontend.mm` (`EncodeBatch`/`gEncodeThread`) → per-call `nmb_*` FFI (`NativeMetalObjects.h/.rs`) → `m2v` render log + lowering thread → per-call `vkCmd*` / `VkDescriptorSet` → Turnip state machine → PM4 |
 | **SYSMEM Share** | `RM gmem 10,468` vs. `sys auto 1,042,533` + `other 263,485` (`99.2%` SYSMEM) | In `tu_cmd_buffer.cc` `use_sysmem_rendering()`, `sys auto` hits `select(10)` (autotuner prefers SYSMEM for few-draw passes) and `other` hits `select(3)` (including `tu_pass_has_no_linear_height4_pad_attachment()` and feedback/non-fb barriers); `RM` area counters do not equal raw DRAM traffic, and forcing GMEM on tiny passes can regress GPU time |
 | **BO / Mapping & Memory** | `[vm map]` `20,930` calls / `8.98 s`, `[vm unmap]` `20,479` calls / `11.64 s` (max `15.9 ms`); `[bo memory]` live `264 MiB` / peak `1,272 MiB`; `RT2 allocate` `13,516` calls / `15.67 s`; `[gpu pool]` inactive (`no range 3956`) | `20.6 s` is a 46-minute cumulative total, not proven per-frame stall time; reaching the idle Wired target (`~1.0–1.4 GiB`) requires splitting attribution across `m2v` blocks, Turnip BO cache, rings, import mappings, and kernel wired memory |
-| **Shader Compilation** | Only `535` pipelines created in 46 minutes (`9.0 s` total, max `115 ms`, `translate 245`) | Affects cold start and first-load hitches rather than steady-state FPS; `AIR → NIR` is deferred behind hot-path execution work |
+| **Shader Compilation** | Only `535` pipelines created in 46 minutes (`9.0 s` total, max `115 ms`, `translate 245`) | A candidate cold-start and first-load bottleneck; aggregate data alone does not exclude steady-state impact; `AIR → NIR` is deferred behind hot-path execution work |
 | **Presentation Sync** | `[mfb e1]` `q=37673`, `sw=83.2 s`, `gw=81.7 s`, `irq=26870`, `tfb=23272`; `[mfb lag]` positive lag `53.67%` | `[mfb lag]` is not directly equal to raw frame-drop rate; `sw/gw` and `irq/tfb` require per-frame correlated traces and must be investigated separately from BO work |
 
 ### Explicitly Deprioritized Directions
@@ -47,7 +47,7 @@ Shared foundation: single tu_bo / GPU VA / unified submit arbiter / fence / Meth
 
 ### Five Non-Negotiable Engineering Contracts
 
-1. **Unified Submission Arbiter (Ordering Invariant)**: Native submissions and `m2v`'s async lowering thread must enter `Adreno740` Method 19 through one queue submission arbiter so Metal `commit` order strictly matches kernel execution order and shares fences and cache visibility.
+1. **Unified Submission Arbiter (Ordering Invariant)**: Native submissions and `m2v`'s async lowering thread must enter `Adreno740` Method 19 through one queue submission arbiter to preserve each Metal command queue’s submission order and event dependencies, with shared fences and cache visibility; separate queues need only the synchronization required by Metal semantics.
 2. **Record-Time Metal Semantics & Whole-Unit Pre-Execution Fallback**: ObjC++ POD batches must copy `setBytes:` by value, snapshot dynamic state at each draw, retain all referenced resources on the CB until the final fence, and release deterministically on error/cancel. Any unsupported feature must trigger **whole-CB or whole-pass fallback before execution**; never execute half a pass natively and replay.
 3. **Versioned `MetalPipelineLayout` (Swap Executor First, Binding ABI Later)**: IR3 resource access depends on translated set/binding indices, dynamic offsets, push constants, viewport Y-flip, and depth range. N4 v1 populates Turnip's expected internal descriptor layout directly into a persistently mapped descriptor ring (bypassing `VkDescriptorSet`/`VkDescriptorPool` object churn); bindless translator/IR3 ABI changes follow only after N4 stabilizes.
 4. **GMEM and `no_linear_height4_pad` Safety Bounds**: Do not blindly remove the `no_linear_height4_pad` GMEM guard. First verify A740 load/store/clear/resolve access bounds on unpadded trailing rows and handle tail/bounded shadow safely. Always preserve final store and cross-process/display visibility for externally consumed IOSurfaces.
@@ -61,7 +61,7 @@ Shared foundation: single tu_bo / GPU VA / unified submit arbiter / fence / Meth
 
 ## 3. Top-4 High-ROI Incremental Native-ization Roadmap (N0 → N4)
 
-Each milestone builds directly on the prior milestone's command stream and telemetry contracts with zero throwaway work and independent A/B verification.
+Milestones share versioned contracts and telemetry; development can proceed in parallel and each change requires an independent A/B test.
 
 ### N0: Baseline Decomposition and Contract Freeze (No Execution Behavior Change)
 
@@ -88,7 +88,7 @@ Each milestone builds directly on the prior milestone's command stream and telem
 
 ### N2: Intra-Batch Pass Fusion + Qualified Large-Area GMEM
 
-- **Objective**: Reduce 1.20M fragmented passes and 2.95M barriers on top of the N1 batch stream, eliminating redundant intermediate store/load traffic and addressing 9–123 ms GPU spikes on small 15–28 KiB IBs.
+- **Objective**: Reduce 1.20M fragmented passes and 2.95M barriers on top of the N1 batch stream, eliminating redundant intermediate store/load traffic; GPU spikes require correlated attribution.
 - **Code Locations**:
   - `m2v` pass-fusion path (building on patches `0002`/`0006`/`0007`/`0009`) and `mesa-work/src/freedreno/vulkan/tu_cmd_buffer.cc`, `tu_autotune.cc`.
 - **Execution Details**:
@@ -108,7 +108,7 @@ Each milestone builds directly on the prior milestone's command stream and telem
 
 ### N4 (High-Leverage Native Cutover): In-Turnip Native 2D Compositing Executor Emitting Direct PM4
 
-- **Objective**: Once N1–N3 contracts and shared infrastructure are proven, bypass `m2v` runtime, `vkCmd*`, and `VkDescriptorSet` entirely for capability-matched render passes by emitting A740 PM4 directly inside Turnip.
+- **Objective**: Develop a prototype in parallel after the minimum N0 contracts are frozen; gate real workload routing on submission, resource, and synchronization tests. Bypass `m2v` runtime, `vkCmd*`, and `VkDescriptorSet` entirely for capability-matched render passes by emitting A740 PM4 directly inside Turnip.
 - **Code Locations**:
   - `AdrenoMetal/NativeBridgeMetalFrontend.mm`: Extend N1 POD stream and capability matching for whole-CB / whole-pass routing with pre-execution fallback.
   - `mesa-work/src/freedreno/vulkan/`: Add Darwin Metal native executor (`tu_darwin_metal_*`), versioned `MetalPipelineLayout`, persistent descriptor ring fills, and direct PM4 emission.
@@ -118,7 +118,25 @@ Each milestone builds directly on the prior milestone's command stream and telem
   2. **N4.2 WindowServer Hot-Path Takeover**: Route capability-matched WindowServer compositing CBs natively and validate end-to-end `GopFramebuffer` handoff across drag, resize, Stage Manager, Control Center, and sleep/wake.
   3. **N4.3 Chrome & Complex Compositing Expansion**: Expand per Chrome/Dawn traces to FP16, blur chains, additional IOSurface formats, fragment feedback, and hot compute; pair with persistent IR3/pipeline caching and independent `AIR → NIR` evaluation.
 
-## 4. Related Documents
+## 4. Review Additions: Parallel Work and Gates
+
+The following totals use different scopes from one mixed-workload capture and may overlap. Do not add them to claim total time saved. Measure benefit in interleaved A/B runs using scenario frame times, CPU/GPU time, and Wired memory.
+
+| Work and stage | Evidence and potential | Boundary and independent rollback |
+| --- | --- | --- |
+| **N1 - Reduce scheduling hops** | `scheduled wait`: 44,383 calls, 13.371 s, max 12 ms. Similarity to 44,390 CBs does not prove one-to-one matching or that both queues cause each wait. Trace enqueue, wakeup, lowering, scheduled callbacks and locks; test a single POD consumer or combined task queue. | Preserve `waitUntilScheduled`, handlers, error propagation, same-queue ordering and resource lifetimes; synchronize separate queues as Metal requires. Proposed toggle `m2v-single-consumer=0/1`. |
+| **N3 - External import and VA reuse** | `persistent=16151`, current `alive=44`; this alone does not establish repeat-import frequency. Full imports 12,383 / 5.79 s, fast imports 3,768 / 1.00 s, ASID unmaps 7,112 / 5.76 s. Measure identity reuse and fences first. | Audit the frontend import cache, bridge/runtime import and `tu_knl_darwin.cc`. Include backing, plane/range, permissions, format/layout and generation in identity; do not key only on IOSurface ID or VA. Retain backing until fences complete; test aliases, visibility, pressure, process exit and reset. Proposed toggle `m2v-import-reuse=0/1`. |
+| **N3 - Allocator and setBytes ring** | RT2: 13,516 allocations / 15.67 s, 11.38 GB block allocations, TUC hits 820/2357. The 841.8 MB copy counter is **not attributed to setBytes**. Measure sources, sizes and lifetimes before using block reuse and a persistent per-CB upload ring. | Preserve alignment, value snapshots, cache clean where needed, wrap/fence retirement, lifetime, pressure and reset. Cap Wired. Separate `m2v-block-reuse=0/1` and `m2v-upload-ring=0/1` toggles. |
+| **N3 - Writable import coherence** | Maintenance map/submit/complete totals 38,677,576 / 87,983,140 / 53,300,596 KiB: about **171.62 GiB (184.28 GB)**; submit `import rw` is 87,983,140 KiB. Publish is 3.86 s of 5.69 s submit time but includes other work. | Probe `on` does not prove all writable IOSurfaces, CPU aliases, processes and DPU are coherent; writable coherent imports previously hung. Start with shadow auditing and controlled dedicated allocations, testing CPU↔GPU visibility, aliases, pressure, sleep/wake and reset. Require explicit ownership and consumer transitions; verify DPU clean requirements instead of assuming present-only cleaning suffices. Keep maintenance by default; proposed experiment toggle `gpu-import-coherent-exp=0/1`. The failed page-table walk probe requires retaining page-table cleans. |
+| **N2 - Vulkan bindings and layouts** | 3.42M draws do not establish descriptor allocations. Measure allocation/update count and CPU time, then evaluate persistent pools, push descriptors or descriptor buffers. Query this build’s extensions, feature bits, limits and m2v wiring first. | Validate argument buffers, dynamic offsets, descriptor visibility and in-flight lifetime with independent fallback. Compare UBWC/tiled vs linear for private RTs; shared IOSurfaces require compatible metadata, CPU/DPU consumers and cross-process contracts. Include shadow-copy cost; retain unpadded-row GMEM protection. |
+| **N0/N2 - GPU tail and reliability** | 61,082 timed jobs, 2,195 over 8 ms, six over 100 ms, one hang/restart; one long IB is 72 KiB. IB size cannot identify the cause. Correlate fence/CB, pass, GPU timestamps, preemption, ring, clocks/thermal, faults, memory and display deadline. | Diagnose stalls and watchdog before selecting GMEM, scheduling or DCVS changes. Distinguish timeout polls from final failures; IRQ and timer counters are not disjoint percentages. Keep observation and behavior switches separate. |
+| **N0/N4 - Caches and existing features** | `T pipeline n=535 / 9.029 s` and `RT2 pipelines=537` are distinct metrics. Measure persistent pipeline/IR3 cache hit rate and cold-start/first-page wall time. | Cache keys include GPU, driver, compiler, translator, layout ABI and features; recompile invalid entries. Inspect actual `0090–0096` patches, pin and call sites before defining feedback, depth/stencil and cache ABI; numbering alone proves no capability. Separate cache toggle and invalidation. |
+
+**Parallelism:** After N0 freezes the minimum POD, resource and sync contracts, N1, N2 dependency analysis, N3 memory/coherence audits, presentation tracing and the N4.1 slice may proceed concurrently. N4.1 need not wait for all N2/N3 work. Real WindowServer routing requires same-queue order, cross-path resource and cache visibility, fence, reset and whole-unit fallback tests. Expand N4.2/4.3 by measured capability.
+
+**Defer or verify:** Do not globally enable writable coherent imports, force all passes to GMEM or infer shaders from `p80/s80`. A low blit count does not prove uploads are cheap. Profile empty submits, waits, ARC/locks and queue priorities before changes; never remove fences without proving dependencies. Advance compute blur only with measured benefit and correctness. Verify `mfb e1 z=9838` semantics in the current implementation.
+
+## 5. Related Documents
 
 - Historical optimization phases and core mechanisms: [GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md)
 - Active milestone status and regression checklist: [TODO_TRACKER.md](TODO_TRACKER.md)

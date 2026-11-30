@@ -36,20 +36,20 @@
 
 ## Phase 4: `m2v` Pipeline High-ROI Incremental Native-ization (N0–N4)
 
-See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetry, architecture contracts, and acceptance gates (does not touch the standalone `NativeAdrenoMetalV2` repository).
+See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetry, architecture contracts, parallel workstreams, and acceptance gates (does not touch the standalone `NativeAdrenoMetalV2` repository).
 
-- [ ] **N0 (Baseline Decomposition & Contract Freeze)**: Capture per-CB correlated traces across window drag, Stage Manager, Control Center, and Chrome plus idle/desktop/Chrome wired-memory attribution; audit patch `0005` deduplication coverage and freeze POD batch schema, `MetalPipelineLayout`, and `tu_darwin_metal_*` contracts
+- [ ] **N0 (Baseline Decomposition & Contract Freeze)**: Capture per-CB correlated traces across window drag, Stage Manager, Control Center, and Chrome (including `>8 ms`/`>100 ms` GPU tail attribution and persistent pipeline/IR3 cache hit-rate baselines) plus idle/desktop/Chrome wired-memory attribution; audit actual `0005` and `0090–0096` patch wiring and freeze minimal versioned POD batch, `MetalPipelineLayout`, resource, and sync contracts
   - Progress status: Pending
   - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified (Evidence type: 46-minute hardware baseline observation + architectural design)
-- [ ] **N1 (First Strike: Frontend POD Command Batching + Batched FFI + State Deduplication)**: Build compact POD batches on top of `EncodeBatch` in `AdrenoMetal/NativeBridgeMetalFrontend.mm`, dispatch via versioned `nmb_render_encode_batch` in `NativeMetalObjects.h/.rs` into `m2v`, complete semantically sound intra-encoder bind deduplication, and run interleaved A/B via `m2v-cmd-batch=0/1`
+- [ ] **N1 (First Strike: Frontend POD Command Batching + Batched FFI + State Dedup + Shorter Scheduling Chain)**: Build compact POD batches on top of `EncodeBatch` in `AdrenoMetal/NativeBridgeMetalFrontend.mm`, dispatch via versioned `nmb_render_encode_batch` in `NativeMetalObjects.h/.rs` into `m2v`, complete semantically sound intra-encoder bind deduplication, and evaluate a single POD consumer / combined task queue (`m2v-cmd-batch=0/1`, `m2v-single-consumer=0/1`)
   - Progress status: Pending
   - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
-- [ ] **N2 (Intra-Batch Pass Fusion + Qualified Large-Area GMEM)**: Fuse dependency-safe adjacent passes sharing attachments on the N1 batch stream, evaluate GMEM by GPU time / DRAM traffic / present P95/P99, and verify A740 trailing-row bounds for `no_linear_height4_pad`
+- [ ] **N2 (Intra-Batch Pass Fusion + Vulkan Bindings/Layouts + Qualified Large-Area GMEM)**: Fuse dependency-safe adjacent passes sharing attachments on the N1 batch stream, evaluate persistent descriptor pools / push descriptors / descriptor buffers and private-RT UBWC/tiled vs. linear layouts, evaluate GMEM by GPU time / DRAM traffic / present P95/P99, and verify A740 trailing-row bounds for `no_linear_height4_pad`
   - Progress status: Pending
   - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
-- [ ] **N3 (Parallelizable: Bucketed BO Reuse + Stable GPU VA + Pressure Eviction)**: Implement fence-deferred recycling, stable GPU VA, and pressure-aware residency caps in `tu_knl_darwin.cc` + `Adreno740` (building on locally pending `preflight O(1)` and Wired mitigations); investigate `[mfb e1]` presentation sync independently via per-frame traces
+- [ ] **N3 (Parallelizable: BO/Import Reuse + Upload Ring + Pressure Eviction + Controlled Writable Coherence)**: Implement bucketed BO and external-import BO/VA reuse (`m2v-import-reuse=0/1`), `m2v` block reuse and per-CB persistent upload ring (`m2v-block-reuse=0/1`, `m2v-upload-ring=0/1`), pressure-aware residency caps, and an audit-first controlled writable-import coherence experiment for non-scanout intermediates (`gpu-import-coherent-exp=0/1`, retaining page-table cleans while `[walk]` fails); investigate `[mfb e1]` presentation sync independently via per-frame traces
   - Progress status: Pending
   - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
-- [ ] **N4 (In-Turnip Native 2D Compositing Executor Emitting Direct PM4)**: Co-locate the native executor (`tu_darwin_metal_*`) and unified submission arbiter inside `mesa-work`, taking over capability-matched passes incrementally (N4.1 standalone slice → N4.2 WindowServer hot path → N4.3 Chrome/FP16/blur/compute) with whole-CB/whole-pass pre-execution fallback to `m2v`
+- [ ] **N4 (N4.1 Parallelizable After N0 Freeze: In-Turnip Native 2D Compositing Executor Emitting Direct PM4)**: Co-locate the native executor (`tu_darwin_metal_*`) and unified submission arbiter inside `mesa-work`; start the N4.1 standalone slice concurrently right after N0 freezes minimal contracts, and gate N4.2 WindowServer hot-path takeover and N4.3 Chrome/FP16/blur/compute expansion on cross-path ordering, visibility, fence, reset, and whole-unit fallback (`m2v-native-2d=0/1`)
   - Progress status: Pending
   - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified

@@ -18,7 +18,7 @@
 | **CPU 录制 vs GPU 执行** | `H frame-gpu` `88.4%` 帧 `<8 ms`（`commit-to-complete` 均值 `3.93 ms`），但 `[gpu jobs] >8ms=2195, >16ms=89, longest=123ms`（部分慢帧 IB 仅 `15–28 KiB`）；`H frame-enc` `33.1%` 帧（`14,674` 帧）耗时 `4–16+ ms`，`J scheduled wait` `13.37 s`，`RT2 submit` `7.40 s` | 热路径存在 **4 层序列化/状态机税**：`NativeBridgeMetalFrontend.mm` (`EncodeBatch`/`gEncodeThread`) → 逐条 `nmb_*` FFI (`NativeMetalObjects.h/.rs`) → `m2v` render log 与 lowering thread → 逐条 `vkCmd*` / `VkDescriptorSet` → Turnip 状态机 → PM4 |
 | **SYSMEM 占比** | `RM gmem 10,468` vs `sys auto 1,042,533` + `other 263,485`（`99.2%` SYSMEM） | `tu_cmd_buffer.cc` `use_sysmem_rendering()` 中，`sys auto` 来自 `select(10)`（autotune 对少量 draw 小 pass 偏 SYSMEM），`other` 来自 `select(3)`（含 `tu_pass_has_no_linear_height4_pad_attachment()` 及 feedback/non-fb barrier）；`RM` 面积计数不等同原始 DRAM 带宽，少量 draw 强切 GMEM 可能更慢 |
 | **BO / 映射与内存** | `[vm map]` `20,930` 次 / `8.98 s`，`[vm unmap]` `20,479` 次 / `11.64 s`（max `15.9 ms`）；`[bo memory]` live `264 MiB` / peak `1,272 MiB`；`RT2 allocate` `13,516` 次 / `15.67 s`；`[gpu pool]` 未启用（`no range 3956`） | `20.6 s` 为 46 分钟累计值，不可直接等同单帧掉帧时长；Wired 目标（`~1.0–1.4 GiB` 空闲）须拆清 `m2v` block、Turnip BO cache、ring、import 映射与内核 wired 各自占比 |
-| **Shader 编译** | 46 分钟仅创建 `535` 个 pipeline（总计 `9.0 s`，max `115 ms`，`translate 245` 次） | 仅影响冷启动与新页面首次加载，不是稳态帧率主因，`AIR → NIR` 排在稳态执行优化之后 |
+| **Shader 编译** | 46 分钟仅创建 `535` 个 pipeline（总计 `9.0 s`，max `115 ms`，`translate 245` 次） | 冷启动与新页面首次加载的潜在瓶颈；仅凭累计数据不能排除稳态影响，`AIR → NIR` 排在稳态执行优化之后 |
 | **呈现同步** | `[mfb e1]` `q=37673`、`sw=83.2 s`、`gw=81.7 s`、`irq=26870`、`tfb=23272`；`[mfb lag]` 正 lag 占 `53.67%` | `[mfb lag]` 不直接等同真实掉帧率，`sw/gw` 与 `irq/tfb` 需按单帧关联 trace 单独排查，不与 BO 改造绑定 |
 
 ### 明确不优先做的方向
@@ -47,7 +47,7 @@
 
 ### 五项不可违反的工程契约
 
-1. **统一提交仲裁器（顺序红线）**：原生提交路径与 `m2v` 异步 lowering thread 必须经过同一队列提交仲裁器进入 `Adreno740` Method 19，保证 Metal `commit` 顺序严格等于内核执行顺序，并共享 fence 与缓存可见性。
+1. **统一提交仲裁器（顺序红线）**：原生提交路径与 `m2v` 异步 lowering thread 必须经过同一队列提交仲裁器进入 `Adreno740` Method 19，保证同一 Metal command queue 的提交顺序与事件依赖，并共享 fence 与缓存可见性；不同 queue 按显式同步和 Metal 语义处理，不强行全局串行化。
 2. **录制时 Metal 语义保真与整段回退**：ObjC++ POD 批次必须对 `setBytes:` 按值拷贝、在每次 draw 快照动态状态、由 CB 强引用保活所有资源至最终 fence，且在错误/取消时确定性释放。遇到不支持特性必须在**执行前按整 CB 或完整 pass 回退**，禁止原生执行一半再重放。
 3. **版本化 `MetalPipelineLayout`（先换执行器，后换绑定 ABI）**：IR3 访存方式由翻译后的 set/binding、dynamic offset、push constant、viewport Y-flip 与深度范围共同决定。N4 首版由原生执行器直接在持久映射的 descriptor ring 中按 `tu_pipeline` 期望布局填表（绕开 `VkDescriptorSet`/`VkDescriptorPool` 对象抖动），待稳定后再迭代 translator/IR3 bindless ABI。
 4. **GMEM 与 `no_linear_height4_pad` 边界**：禁止直接删除 `no_linear_height4_pad` 的 GMEM 限制；须先验证 A740 load/store/clear/resolve 对未补齐末尾行的真实访存范围，确认不越界或采用尾部/受限 shadow 处理。对外部消费的 IOSurface 必须保证最终 store 与跨进程/显示可见性。
@@ -61,7 +61,7 @@
 
 ## 3. TOP 4 高 ROI 原生化推进路线（N0 → N4）
 
-每一阶段均复用前一阶段的命令数据结构与观测口径，无一次性抛弃代码，且均可单独 A/B 验收。
+各阶段共享版本化契约与观测口径，可并行开发，并须独立 A/B 验收。
 
 ### N0：基线拆解与契约冻结（前置准备，不改执行行为）
 
@@ -88,7 +88,7 @@
 
 ### N2：批量命令上的 Pass 融合 + 合格大面积 Pass GMEM
 
-- **目标**：在 N1 批量命令流上继续压缩 120 万碎 pass 和 295 万 barrier，减少中间 store/load，缓解 15–28 KiB 小 IB 触发 9–123 ms GPU 尖峰的问题。
+- **目标**：在 N1 批量命令流上继续压缩 120 万碎 pass 和 295 万 barrier，减少中间 store/load；GPU 尖峰须先关联 trace 归因。
 - **代码落点**：
   - `m2v` pass fusion 路径（衔接 `0002`/`0006`/`0007`/`0009` 补丁）与 `mesa-work/src/freedreno/vulkan/tu_cmd_buffer.cc`、`tu_autotune.cc`。
 - **实施要点**：
@@ -108,7 +108,7 @@
 
 ### N4（高杠杆终极切片）：Turnip 内部原生 2D 合成执行器直出 PM4
 
-- **目标**：在 N1–N3 契约与共用底座稳定后，对满足能力表的完整 Render Pass 彻底绕开 `m2v` runtime、`vkCmd*` 与 `VkDescriptorSet`，由 Turnip 内部原生执行器直接发射 A740 PM4。
+- **目标**：在 N0 冻结最小契约后并行开发原型；接管真实负载须先通过跨路径提交、资源与同步门禁。对满足能力表的完整 Render Pass 彻底绕开 `m2v` runtime、`vkCmd*` 与 `VkDescriptorSet`，由 Turnip 内部原生执行器直接发射 A740 PM4。
 - **代码落点**：
   - `AdrenoMetal/NativeBridgeMetalFrontend.mm`：扩展 N1 POD 命令流与能力判定，支持整 CB / 完整 Pass 路由与执行前回退。
   - `mesa-work/src/freedreno/vulkan/`：新增 Darwin Metal 原生执行器（`tu_darwin_metal_*`）、版本化 `MetalPipelineLayout`、持久 descriptor ring 写入与 PM4 发射。
@@ -118,7 +118,25 @@
   2. **N4.2 桌面合成热路径接管**：覆盖 WindowServer 满足能力表的合成 CB，与 `GopFramebuffer` 呈现交接完成全链路验证（拖动、缩放、台前调度、控制中心、sleep/wake）。
   3. **N4.3 Chrome 与复杂合成扩展**：按 Chrome/Dawn trace 逐步补齐 FP16、blur 链、多格式 IOSurface、fragment feedback 与高频 compute，并同步推进持久化 IR3/pipeline 缓存与后续 `AIR → NIR` 独立评估。
 
-## 4. 关联文档
+## 4. 本轮复核：新增并行优化与验证门禁
+
+下列计时来自同一混合负载快照，统计范围不同且可能重叠，不能相加成总节省时间。收益以 A/B 的场景帧时间、CPU/GPU 时间及 Wired 实测为准；首次实现不预设提升比例。
+
+| 项目与归属 | 基线和预期收益 | 实施边界与独立回滚 |
+| --- | --- | --- |
+| **N1 - 缩短调度链** | `scheduled wait` 44,383 次、13.371 s、最大 12 ms。次数接近 44,390 个 CB 不代表逐个匹配或均因两级队列阻塞。分别采样入队、唤醒、lowering、scheduled 回调与锁等待，评估 POD 单消费者或合并任务队列，减少跨线程尾延迟。 | 先证明 `waitUntilScheduled`、handler、错误传播、同 queue 顺序和资源生命周期等价；跨 queue 只保留必要依赖。单独开关 `m2v-single-consumer=0/1`，不改调用方的等待语义。 |
+| **N3 - 外部导入与 VA 复用** | `persistent=16151`、当前 `alive=44`，不能据此判断同一对象的重复导入率。`import full 12383/5.79 s`、`fast 3768/1.00 s`、`unmap asid 7112/5.76 s`；记录身份重用和 fence 才能估算潜在收益。 | 在 `NativeBridgeMetalFrontend.mm` 的导入缓存、`NativeMetalObjects.rs` / runtime 导入及 `tu_knl_darwin.cc` 分层核对命中与所有权。身份需包含 backing/plane/范围、权限、格式布局与代次；禁止只凭 IOSurface ID 或虚拟地址复用。持有 backing、写入/别名可见性、最后 fence、压力淘汰、进程退出和复位均须验证。独立开关 `m2v-import-reuse=0/1`。 |
+| **N3 - allocator / setBytes 环** | `RT2 allocate` 13,516 次 / 15.67 s、block 分配 11.38 GB，TUC 820/2357 命中；`RT2 copy` 841.8 MB **来源尚未拆分**，不能直接归因于 `setBytes:`。先按大小、寿命、进程、上传来源计数；复用 block 并探索每 CB 持久映射上传环，目标是降低分配和复制尾延迟。 | 对齐、按值快照、非一致内存 clean、wrap 与 fence 回收、跨 CB 保活、内存压力和 reset 必须闭合；限制总 Wired。分别用 `m2v-block-reuse=0/1`、`m2v-upload-ring=0/1` 回滚，保留压力淘汰。 |
+| **N3 - 可写导入一致性** | `[maint]` map/submit/complete 分别为 38,677,576 / 87,983,140 / 53,300,596 KiB，合计约 **171.62 GiB（184.28 GB）**；submit 中 `import rw` 为 87,983,140 KiB。`publish` 3.86 s / 5.69 s 含其他工作，维护数值与耗时不可直接归因到单帧。 | `coherence on` 只证明探针及适用域，不证明所有可写 IOSurface、CPU 别名、跨进程及 DPU 一致；历史可写一致映射曾触发 hang。先做影子审计和受控专用分配的 CPU↔GPU 双向、别名、压力、sleep/wake 与 reset 测试，再对明确所有权和消费者的非扫描中间表面尝试。切换域时处理脏缓存和别名；DPU clean 的必要性与位置也须实测，不能假设仅 present 时 clean 足够。默认保留原维护，独立实验开关 `gpu-import-coherent-exp=0/1`。`[walk]` 失败保持页表 clean，不据 CPU/GPU 数据一致性关闭页表维护。 |
+| **N2 - Vulkan 绑定与布局** | 342 万 draw 不等同 descriptor 分配次数。统计分配/更新次数和 CPU 时间后，评估持久 descriptor pool、push descriptor 或 descriptor buffer；先查询当前构建的扩展、feature、限制及现有 m2v 接线。 | 验证参数缓冲、动态偏移、descriptor 写入可见性、in-flight 生命周期与回退；扩展存在不代表现有 translator 布局可直接使用。分别开关、维持 fallback。私有 RT 对照 UBWC/tiled 与线性；共享 IOSurface 需核对格式、元数据、DPU/CPU 能力及跨进程协议，shadow 的复制成本纳入帧时间。禁止移除未补齐行的 GMEM 保护。 |
+| **N0/N2 - GPU 长尾与稳定性** | 61,082 个计时 job 中 `>8 ms=2195`、`>100 ms=6`，有一次 hang/restart；慢任务中也有 72 KiB IB。IB 大小不能证明带宽或 shader 是根因。按 fence/CB 关联 pass、GPU 时间戳、抢占、ring、频率/温度、页错误、内存与显示 deadline，比较正常与慢样本。 | 先定位 stall、抢占与 watchdog，再选择 GMEM、调度或 DCVS 修改。`fence wait timeouts=1055` 需区分轮询超时与最终失败；`irq` 与 `tfb` 不能直接相加计算比例。观测开关与每项行为改动独立，追踪时间戳开销。 |
+| **N0/N4 - 缓存与现有能力** | 管线 `T pipeline n=535 / 9.029 s` 是另一组指标；`RT2 pipelines=537`，不可混为一谈。冷启动、首次 Chrome 页面分别测持久 pipeline/IR3 cache 命中与墙钟时间。 | 缓存 key 覆盖 GPU、驱动、编译器、translator、布局 ABI 和特性版本；损坏或不匹配时重新编译。核对已接入的 `0090–0096` 内容、实际 pin 与调用点，再定义 feedback / depth-stencil / cache ABI；不得按编号推断能力已可用。开关与缓存清除机制独立。 |
+
+**并行关系**：N0 先冻结版本化 POD、资源与同步的最小契约；随后 N1、N2 的依赖分析、N3 内存/一致性审计、呈现同步追踪及 N4.1 小切片可并行。N4.1 不必等待 N2/N3 全部完成，但接入真实 WindowServer 前，必须完成同 queue 顺序、跨路径资源/缓存可见性、fence、复位与整段回退验证。N4.2/4.3 按能力与实测覆盖逐步扩大。
+
+**保留与后置**：不全局启用可写一致映射、不强行把所有 pass 切 GMEM、不按 `p80/s80` 猜 shader；不把低 Blit 数量视为所有上传复制都少。空提交、冗余等待、ARC/锁和多 queue 优先级先采样再改，禁止未经依赖证明删除 fence；Compute blur 按真实耗时和正确性决定是否提前。`mfb e1 z=9838` 的语义及现有 fence 路径需读当前实现后确认。
+
+## 5. 关联文档
 
 - 历史优化与系统机制：[GPU_ARCHITECTURE_AND_ROADMAP.md](GPU_ARCHITECTURE_AND_ROADMAP.md)
 - 当前里程碑进度与回归项：[TODO_TRACKER.md](TODO_TRACKER.md)

@@ -36,20 +36,20 @@
 
 ## 阶段四：`m2v` 链路高 ROI 渐进原生化（N0–N4）
 
-完整基线数据、架构契约与验收门禁见 [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md)（不动 `NativeAdrenoMetalV2` 仓库）。
+完整基线数据、架构契约、并行子项与验收门禁见 [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md)（不动 `NativeAdrenoMetalV2` 仓库）。
 
-- [ ] **N0（基线拆解与契约冻结）**：补齐窗口拖动、台前调度、控制中心、Chrome 每 CB 关联 trace 与空闲/桌面/Chrome 三档 Wired 归因；核对 `0005` 补丁去重边界并冻结 POD 批格式、`MetalPipelineLayout` 与 `tu_darwin_metal_*` 契约
+- [ ] **N0（基线拆解与契约冻结）**：补齐窗口拖动、台前调度、控制中心、Chrome 每 CB 关联 trace（含 `>8 ms`/`>100 ms` GPU 长尾归因与持久 pipeline/IR3 cache 命中基线）及空闲/桌面/Chrome 三档 Wired 归因；核对 `0005` 及 `0090–0096` 补丁实际接线，冻结最小版本化 POD 批格式、`MetalPipelineLayout`、资源与同步契约
   - 进度状态：待处理
   - 验证结果：构建：未验证；单测：未验证；实机：未验证（证据类型：46 分钟实机基线观测 + 架构设计）
-- [ ] **N1（第一刀：前端 POD 批量命令流 + 批量跨 FFI + 状态去重）**：在 `AdrenoMetal/NativeBridgeMetalFrontend.mm` 现有 `EncodeBatch` 上构建紧凑 POD 批，通过 `NativeMetalObjects.h/.rs` 版本化批量入口 `nmb_render_encode_batch` 驱动 `m2v`，补全语义等价绑定去重；开关 `m2v-cmd-batch=0/1` 交错 A/B
+- [ ] **N1（第一刀：前端 POD 批量命令流 + 批量跨 FFI + 状态去重 + 缩短调度链）**：在 `AdrenoMetal/NativeBridgeMetalFrontend.mm` 现有 `EncodeBatch` 上构建紧凑 POD 批，通过 `NativeMetalObjects.h/.rs` 版本化批量入口 `nmb_render_encode_batch` 驱动 `m2v`，补全语义等价绑定去重，并评估单消费者/合并任务队列（独立开关 `m2v-cmd-batch=0/1`、`m2v-single-consumer=0/1`）
   - 进度状态：待处理
   - 验证结果：构建：未验证；单测：未验证；实机：未验证
-- [ ] **N2（批量命令上的 Pass 融合 + 合格大面积 Pass GMEM）**：在 N1 批流上合并同附件依赖安全 pass，按 GPU 时间/DRAM 流量/上屏 P95/P99 评估 GMEM，并验证 `no_linear_height4_pad` 硬件尾行边界
+- [ ] **N2（批量命令上的 Pass 融合 + Vulkan 绑定/布局 + 合格大面积 Pass GMEM）**：在 N1 批流上合并同附件依赖安全 pass，评估持久 descriptor pool / push descriptor / descriptor buffer 与私有 RT UBWC/tiled 对照，按 GPU 时间/DRAM 流量/上屏 P95/P99 评估 GMEM 并验证 `no_linear_height4_pad` 硬件尾行边界
   - 进度状态：待处理
   - 验证结果：构建：未验证；单测：未验证；实机：未验证
-- [ ] **N3（可并行：BO 分桶复用 + 稳定 GPU VA + 压力淘汰）**：在 `tu_knl_darwin.cc` + `Adreno740` 实现按 fence 延迟回收、稳定 GPU VA 与内存压力上限（与本地待合并的 `preflight O(1)` 及 Wired 止血项协同）；`[mfb e1]` 呈现同步独立按帧 trace 排查
+- [ ] **N3（可并行：BO/外部导入复用 + 上传环 + 压力淘汰 + 受控可写一致性实验）**：在 `tu_knl_darwin.cc` + `Adreno740` + `AdrenoMetal` 推进 BO 分桶与外部导入 BO/VA 复用（`m2v-import-reuse=0/1`）、`m2v` block 复用与每 CB 持久上传环（`m2v-block-reuse=0/1`、`m2v-upload-ring=0/1`）、内存压力上限，以及先审计后受控的非扫描可写导入一致性实验（`gpu-import-coherent-exp=0/1`，`[walk]` 失败时保持页表 clean）；`[mfb e1]` 呈现同步独立按帧 trace 排查
   - 进度状态：待处理
   - 验证结果：构建：未验证；单测：未验证；实机：未验证
-- [ ] **N4（Turnip 内部原生 2D 合成执行器直出 PM4）**：在 `mesa-work` 共置原生执行器（`tu_darwin_metal_*`）与统一提交仲裁器，按能力表分批接管 BGRA8 2D 合成（N4.1 独立切片 → N4.2 WindowServer 热路径 → N4.3 Chrome/FP16/blur/compute），未覆盖特性整 CB/整 pass 回退 `m2v`
+- [ ] **N4（N0 冻结后 N4.1 可并行启动：Turnip 内部原生 2D 合成执行器直出 PM4）**：在 `mesa-work` 共置原生执行器（`tu_darwin_metal_*`）与统一提交仲裁器，N0 冻结最小契约后即并行推进 N4.1 独立切片，经跨路径顺序/可见性/fence/复位与整段回退门禁后再分批接管 N4.2 WindowServer 热路径与 N4.3 Chrome/FP16/blur/compute（开关 `m2v-native-2d=0/1`）
   - 进度状态：待处理
   - 验证结果：构建：未验证；单测：未验证；实机：未验证
