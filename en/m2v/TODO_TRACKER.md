@@ -33,3 +33,7 @@
   - Outcome: Reported system-wide 120 fps achievable; comparison against M7 Chrome 158 direct scanout (`118.01 fps`) and 3K blur (`119.44–119.66 fps`) baselines not recorded
   - Next steps: Backfill the upstream `Switch` source list, quantitative performance comparisons, and hardware regression data; M9.4 full-package regression should cover system-wide 120 fps scenarios
 - [ ] **M9.4 (Pending: Post-Merge Full-Package Hardware Regression)**: Build a `sheng` RAM-boot image from merged `origin/main` and verify on hardware: (1) PCQQ hardware GPU rendering and CDC capture; (2) M6.5 on-device `vm_stat` / descriptor pool memory usage; (3) `GopFramebuffer@96c18349` CDC snapshot-lock regression
+
+## Uke compositor worker scheduling
+
+Local candidate awaiting publication: combine worker-start QoS, adopted encoder policy propagation and fence watcher QoS integration. The owner accepted smooth switching on the production port; standalone upstream export and validation scope are in the [development guide](GPU_DEVELOPMENT_GUIDE.md#uke-compositor-worker-scheduling-policy).
