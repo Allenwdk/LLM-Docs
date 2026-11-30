@@ -39,17 +39,18 @@
 See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetry, architecture contracts, parallel workstreams, and acceptance gates (does not touch the standalone `NativeAdrenoMetalV2` repository).
 
 - [ ] **N0 (Baseline Decomposition & Contract Freeze)**: Capture per-CB correlated traces across window drag, Stage Manager, Control Center, and Chrome (including `>8 ms`/`>100 ms` GPU tail attribution and persistent pipeline/IR3 cache hit-rate baselines) plus idle/desktop/Chrome wired-memory attribution; audit actual `0005` and `0090–0096` patch wiring and freeze minimal versioned POD batch, `MetalPipelineLayout`, resource, and sync contracts
-  - Progress status: Pending
-  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified (Evidence type: 46-minute hardware baseline observation + architectural design)
+  - Batch, resource and submission contracts are documented. Four desktop scenarios still need matched traces.
 - [ ] **N1 (First Strike: Frontend POD Command Batching + Batched FFI + State Dedup + Shorter Scheduling Chain)**: Build compact POD batches on top of `EncodeBatch` in `AdrenoMetal/NativeBridgeMetalFrontend.mm`, dispatch via versioned `nmb_render_encode_batch` in `NativeMetalObjects.h/.rs` into `m2v`, complete semantically sound intra-encoder bind deduplication, and evaluate a single POD consumer / combined task queue (`m2v-cmd-batch=0/1`, `m2v-single-consumer=0/1`)
-  - Progress status: Pending
-  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
+  - The batch bridge passed the 57-export interface check and macOS arm64e type checking. Callback ordering, failure and reentrancy passed three consecutive macOS ASan/UBSan runs.
 - [ ] **N2 (Intra-Batch Pass Fusion + Vulkan Bindings/Layouts + Qualified Large-Area GMEM)**: Fuse dependency-safe adjacent passes sharing attachments on the N1 batch stream, evaluate persistent descriptor pools / push descriptors / descriptor buffers and private-RT UBWC/tiled vs. linear layouts, evaluate GMEM by GPU time / DRAM traffic / present P95/P99, and verify A740 trailing-row bounds for `no_linear_height4_pad`
-  - Progress status: Pending
-  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
+  - Fusion and binding changes are in the local 25-patch runtime. Pixel comparisons, DRAM traffic and display intervals await hardware A/B testing.
 - [ ] **N3 (Parallelizable: BO/Import Reuse + Upload Ring + Pressure Eviction + Controlled Writable Coherence)**: Implement bucketed BO and external-import BO/VA reuse (`m2v-import-reuse=0/1`), `m2v` block reuse and per-CB persistent upload ring (`m2v-block-reuse=0/1`, `m2v-upload-ring=0/1`), pressure-aware residency caps, and an audit-first controlled writable-import coherence experiment for non-scanout intermediates (`gpu-import-coherent-exp=0/1`, retaining page-table cleans while `[walk]` fails); investigate `[mfb e1]` presentation sync independently via per-frame traces
-  - Progress status: Pending
-  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
+  - Import-cache fence retirement and epoch checks passed ASan/UBSan. Eight AArch64 regressions passed and five arm64e fixture objects compiled for Adreno740. Mode 3 uses non-coherent mappings for writable imports. Wired memory still needs an Activity Monitor reading.
 - [ ] **N4 (N4.1 Parallelizable After N0 Freeze: In-Turnip Native 2D Compositing Executor Emitting Direct PM4)**: Co-locate the native executor (`tu_darwin_metal_*`) and unified submission arbiter inside `mesa-work`; start the N4.1 standalone slice concurrently right after N0 freezes minimal contracts, and gate N4.2 WindowServer hot-path takeover and N4.3 Chrome/FP16/blur/compute expansion on cross-path ordering, visibility, fence, reset, and whole-unit fallback (`m2v-native-2d=0/1`)
-  - Progress status: Pending
-  - Verification results: Build: Not verified; Unit tests: Not verified; Hardware: Not verified
+  - The N4.1 executor and submission arbiter are in the local Mesa tree. Exact replay passed for all 40 patches. WindowServer adoption and on-device pixel checks remain pending.
+
+**Verified offline images**. Core `0d6fc51f`, sheng `9ef7612`, AdrenoMetal `a41337a`, Adreno740 `fc0b4f0`, DarwinBoot `23fb99d`. Manual DEBUG (SHA-256 prefix `0b9b42f6d42f`) keeps the manual menu. Bot-debug (`e4ddec215ddc`) uses a 10-second menu, `pure-obs` and `autoreset=360`. Both passed payload readback and autologin seed verification. Experimental batched recording and native 2D remain off by default. A/B measurements are pending.
+
+**Offline verification** (macOS 27.3, `26C5035r`). The 25-patch runtime suite had 244 passes, six failures and two ignored tests. The 21-patch control had 227 passes, six failures and two ignored tests. The same tests failed in both runs. The environment-variable access check reported 75 entries on the candidate and 48 on the control. The Linux lavapipe bridge suite had 34 passes and six ignored tests. The full PM4 decode test still needs a matching host IR3/cffdec build.
+
+**Device checks pending**. Use manual DEBUG to check the Snapdragon 8 Gen 2 name in About This Mac, physical and wired memory in Activity Monitor, and game launch and rendering. Use bot-debug for window dragging, Control Center and web scrolling. Compare Stage Manager switching and Chrome page loads separately using the same content. The targets are 8 GB of physical memory and about 1.4 GiB wired.
