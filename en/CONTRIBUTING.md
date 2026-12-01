@@ -9,7 +9,7 @@ These guidelines apply to the `UniXNU/LLM-Docs` repository and to all human deve
 Before writing code or opening a PR, search existing docs by symptom, component name, boot-arg, symbol, or exact error string:
 
 - Current `m2v` progress and pending verifications: [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)
-- Architecture constraints, optimization roadmap, and deferred designs: [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)
+- Architecture constraints, optimization roadmap, and deferred designs: [m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md), [m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
 - Boot arguments and fallback toggles: [m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
 - Development, troubleshooting, and review focus areas: [m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)
 - Native driver progress, architecture, and contracts: [native-metal/README.md](native-metal/README.md), [native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)
@@ -18,33 +18,38 @@ When a related record is found, verify the applicable commit SHA, device model, 
 
 ## 2. `UniXNU` GPU PR and `LLM-Docs` Synchronization Rules
 
-Whenever submitting a GPU or display-stack code PR to `UniXNU` (performance optimization, bug fix, feature, memory governance, boot-arg change, or cross-repo ABI update), **you must update progress in `UniXNU/LLM-Docs` in lockstep** so subsequent contributors do not repeat failed attempts or duplicate work:
+Whenever submitting a GPU or display-stack code PR to `UniXNU` (performance optimization, bug fix, feature, memory governance, boot-arg change, or cross-repo ABI update), follow the PR readiness gate and **update progress in `UniXNU/LLM-Docs` in lockstep** so subsequent contributors do not repeat failed attempts or duplicate work:
 
-1. **Co-submit and cross-link**: Open or update the corresponding `LLM-Docs` PR alongside the GPU code PR. Link the `LLM-Docs` PR in the code PR description, and list all related code PR links in the `LLM-Docs` PR.
-2. **Staged status updates**: Before the code PR merges, mark its status accurately as `In Progress`, `Ready to Merge`, or `Blocked`. After the code PR merges, backfill the actual merge commit SHA, cross-repo status, final progress, and verification results in the `LLM-Docs` PR to close the loop.
-3. **Record negative results and verification runs**: Work that yields significant negative results, blocker root causes, hardware/OS boundary confirmations, or on-device regression results must still be recorded in `LLM-Docs` even if no code is merged.
-4. **Cross-repo PR template check**: Add the following checklist item to GPU-related `UniXNU` repository PR templates for reviewers to verify:
-   `- [ ] Updated UniXNU/LLM-Docs progress and attached linked PR/commit URLs`
+1. **Keep untested PRs in `Draft`; do not mark `Ready for Review`**: Any code or feature PR that has **not passed self-testing by an Agent or human developer** must be created and kept as `Draft`, and must not be created as a non-Draft PR or marked `Ready for Review`. Mark a PR `Ready for Review` only after completing scope-appropriate self-verification (build, relevant unit tests, and on-device testing when runtime/driver/hardware behavior is affected) and recording the executor, scope, and results truthfully in the PR description.
+2. **Co-submit and cross-link**: Open or update the corresponding `LLM-Docs` PR alongside the GPU code PR. Link the `LLM-Docs` PR in the code PR description, and list all related code PR links in the `LLM-Docs` PR.
+3. **Staged status updates**: Before the code PR merges, mark its status accurately as `In Progress`, `Ready to Merge`, or `Blocked`. After the code PR merges, backfill the actual merge commit SHA, cross-repo status, final progress, and verification results in the `LLM-Docs` PR to close the loop.
+4. **Record negative results and verification runs**: Work that yields significant negative results, blocker root causes, hardware/OS boundary confirmations, or on-device regression results must still be recorded in `LLM-Docs` even if no code is merged.
+5. **Cross-repo PR template check**: Recommended checklist items to add to GPU-related `UniXNU` repository PR templates for reviewers to verify:
+   - `- [ ] Self-tested and passed by an Agent or human developer for the affected scope (keep as Draft and do not mark Ready for Review until passing)`
+   - `- [ ] Updated UniXNU/LLM-Docs progress and attached linked PR/commit URLs`
 
 Typo fixes or single-repo non-behavioral tweaks do not require a new report; update the relevant entry if applicable.
 
 ## 3. File Ownership and Update Locations
 
-Maintain a single source of truth: active boot-args belong in `m2v/GPU_BOOT_ARGS_REFERENCE.md`, current `m2v` progress belongs in `m2v/TODO_TRACKER.md`, and current `native-metal` progress belongs in `native-metal/README.md` (add a dedicated tracker once task volume grows). Other pages should use relative links rather than duplicating parallel tables. Every Chinese document at the repository root or subdirectory has a mirrored English edition under `en/` at the same relative path; keep both languages and their top language-switch links in sync.
+Maintain a single source of truth: active boot-args belong in `m2v/GPU_BOOT_ARGS_REFERENCE.md`, current `m2v` progress belongs in `m2v/TODO_TRACKER.md`, and current `native-metal` progress belongs in `native-metal/TODO_TRACKER.md` and `native-metal/README.md`. Other pages should use relative links rather than duplicating parallel tables. Every Chinese document at the repository root or subdirectory has a mirrored English edition under `en/` at the same relative path; keep both languages and their top language-switch links in sync.
 
 | File | Scope and Update Trigger |
 | --- | --- |
 | `README.md` (`en/README.md`) | Repository index and guideline entry; update whenever documents are added, renamed, or removed |
-| `CONTRIBUTING.md` (`en/CONTRIBUTING.md`) | Progress-update and documentation maintenance guidelines |
+| `CONTRIBUTING.md` (`en/CONTRIBUTING.md`) | Progress-update rules, PR `Draft` gate, and documentation maintenance guidelines |
 | `m2v/TODO_TRACKER.md` | Current `m2v` milestone status, blockers, and pending verification items; keep concise conclusions linked to detailed evidence |
 | `m2v/GPU_BOOT_ARGS_REFERENCE.md` | Boot-arg additions/changes/removals, defaults, behavior, parse sites, and `=0` fallbacks; mark unmerged changes as pending rather than overwriting active defaults |
 | `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` architecture design, stage gates, optimization roadmap, and disproven/deferred design boundaries |
+| `m2v/NATIVE_HOTPATH_ROADMAP.md` | `m2v` high-ROI incremental native-ization (N0–N4) contracts, parallel tracks, and acceptance gates |
 | `m2v/GPU_DEVELOPMENT_GUIDE.md` | Reusable profiling, build/unit-test workflows, recurring review defects, multi-repo merge order, and troubleshooting tables |
 | `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` | Point-in-time milestone summary and on-device verification snapshot; preserve as a historical snapshot rather than continually rewriting old snapshots |
 | `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | Cross-repo source audit and boundary verification snapshot |
-| `native-metal/README.md` | Native `Metal → Adreno 740` progress, architecture, hardware baseline, phased roadmap, and prototype conclusions |
+| `native-metal/README.md` | Native `Metal → Adreno 740` architecture, hardware baseline, phased roadmap, and prototype conclusions |
+| `native-metal/TODO_TRACKER.md` | Native driver progress, PR merge log, confirmed negative results, and follow-up optimization items |
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | Native Metal Bundle discovery, signing, SPI, kernel ABI, and compilation/linking contract |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | Measured `m2v` metrics, memory/BO footprint, app compatibility, and 120 Hz system pitfall baseline for NativeGPU comparison |
+| `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | Point-in-time native driver bringup and hardware performance report snapshot |
 
 ## 4. Separate Progress Status from Verification Evidence
 
@@ -105,12 +110,14 @@ Select applicable fields as needed:
 
 - Linked Docs PR / Commit: Link to the corresponding UniXNU/LLM-Docs PR or merge commit
 - Updated Files: List modified files (e.g., `m2v/TODO_TRACKER.md`, `m2v/GPU_BOOT_ARGS_REFERENCE.md`, or `native-metal/README.md`, plus `en/` mirrors)
+- Self-Test Status & Executor: Agent / Human — Pass / Incomplete (keep PR in `Draft` and do not mark `Ready for Review` until passing)
 - Verified Scope: Build / Unit Tests / Hardware (specify device, OS version, and unverified items)
 ```
 
 ## 8. Pre-Submission Checklist
 
-1. **Status matches evidence**: Progress status and itemized verification results are separated; design inference, build pass, or unit-test pass are never reported as hardware pass.
-2. **PR and cross-repo links complete**: GPU code PR and `LLM-Docs` PR are cross-linked; multi-repo dependencies list per-repo status and backfill merge SHAs once merged.
-3. **Linked files and bilingual mirror in sync**: Added/modified boot-args are synced to `m2v/GPU_BOOT_ARGS_REFERENCE.md`; added or renamed documents are synced to `README.md`; Chinese root docs and `en/` mirrors remain aligned.
-4. **Links and sanitization pass**: All relative links resolve, commands are directly runnable, and no local paths, device serial numbers, credentials, or extraneous tool identifiers are leaked.
+1. **PR `Draft` gate respected**: PRs that have not passed scope-appropriate self-testing by an Agent or human developer remain in `Draft` and are not marked `Ready for Review`.
+2. **Status matches evidence**: Progress status and itemized verification results are separated; design inference, build pass, or unit-test pass are never reported as hardware pass.
+3. **PR and cross-repo links complete**: GPU code PR and `LLM-Docs` PR are cross-linked; multi-repo dependencies list per-repo status and backfill merge SHAs once merged.
+4. **Linked files and bilingual mirror in sync**: Added/modified boot-args are synced to `m2v/GPU_BOOT_ARGS_REFERENCE.md`; added or renamed documents are synced to `README.md`; Chinese root docs and `en/` mirrors remain aligned.
+5. **Links and sanitization pass**: All relative links resolve, commands are directly runnable, and no local paths, device serial numbers, credentials, or extraneous tool identifiers are leaked.

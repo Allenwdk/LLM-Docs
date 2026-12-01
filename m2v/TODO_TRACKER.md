@@ -41,18 +41,19 @@
 - [ ] **N0（基线拆解与契约冻结）**：补齐窗口拖动、台前调度、控制中心、Chrome 每 CB 关联 trace（含 `>8 ms`/`>100 ms` GPU 长尾归因与持久 pipeline/IR3 cache 命中基线）及空闲/桌面/Chrome 三档 Wired 归因；核对 `0005` 及 `0090–0096` 补丁实际接线，冻结最小版本化 POD 批格式、`MetalPipelineLayout`、资源与同步契约
   - 已整理批量命令、资源与提交契约。四类桌面场景的对照采样待做。
 - [ ] **N1（第一刀：前端 POD 批量命令流 + 批量跨 FFI + 状态去重 + 缩短调度链）**：在 `AdrenoMetal/NativeBridgeMetalFrontend.mm` 现有 `EncodeBatch` 上构建紧凑 POD 批，通过 `NativeMetalObjects.h/.rs` 版本化批量入口 `nmb_render_encode_batch` 驱动 `m2v`，补全语义等价绑定去重，并评估单消费者/合并任务队列（独立开关 `m2v-cmd-batch=0/1`、`m2v-single-consumer=0/1`）
-  - 批量入口通过 57 项导出接口核对和 macOS arm64e 类型检查。调度回调的顺序、失败路径及重入通过 macOS ASan/UBSan 定向测试，连续 3 次通过。
+  - 批量入口通过 57 项导出接口核对和 macOS `arm64e` 类型检查；调度回调的顺序、失败路径及重入通过 macOS ASan/UBSan 定向测试，连续 3 次通过。早期单轮桌面实机 A/B（`sheng` / macOS 27.3 `26C5035r`、`bot-debug` `m2v-cmd-batch=1` 对照组与实验组各 1 次启动、显示端 `GopFramebuffer` `CTL_FLUSH` 确认帧率、测试包完整提交 SHA 未记录、原始采样尚未归档独立报告）中，实验组在 `stage_switch_2` 跌至 `5.23 fps` 且双组均发生 1 次 GPU 抢占超时恢复（`guilty=0`）导致计时归因受扰，结论为暂缓转正（待抢占超时根治后再做同条件多轮 A/B，当前保持默认关闭）；`m2v-single-consumer=1` 待实机 A/B。
 - [ ] **N2（批量命令上的 Pass 融合 + Vulkan 绑定/布局 + 合格大面积 Pass GMEM）**：在 N1 批流上合并同附件依赖安全 pass，评估持久 descriptor pool / push descriptor / descriptor buffer 与私有 RT UBWC/tiled 对照，按 GPU 时间/DRAM 流量/上屏 P95/P99 评估 GMEM 并验证 `no_linear_height4_pad` 硬件尾行边界
-  - 融合与绑定变更已接入本地 25 补丁运行时。像素、DRAM 流量和显示端帧间隔待实机 A/B。
-- [ ] **N3（可并行：BO/外部导入复用 + 上传环 + 压力淘汰 + 受控可写一致性实验）**：在 `tu_knl_darwin.cc` + `Adreno740` + `AdrenoMetal` 推进 BO 分桶与外部导入 BO/VA 复用（`m2v-import-reuse=0/1`）、`m2v` block 复用与每 CB 持久上传环（`m2v-block-reuse=0/1`、`m2v-upload-ring=0/1`）、内存压力上限，以及先审计后受控的非扫描可写导入一致性实验（`gpu-import-coherent-exp=0/1`，`[walk]` 失败时保持页表 clean）；`[mfb e1]` 呈现同步独立按帧 trace 排查
-  - 导入缓存的 fence 退休和世代检查通过 ASan/UBSan。Adreno740 通过 8 项 AArch64 回归及 5 个 arm64e 对象编译。模式 3 暂以非一致映射处理可写导入。Wired 待活动监视器实测。
+  - 融合与绑定变更已接入本地 26 补丁运行时；像素、DRAM 流量和显示端帧间隔待实机 A/B。
+- [ ] **N3（可并行：BO/外部导入复用 + 上传环 + 压力淘汰 + 受控可写一致性实验）**：在 `tu_knl_darwin.cc` + `Adreno740` + `AdrenoMetal` 推进 BO 分桶与外部导入 BO/VA 复用（`m2v-import-reuse=0/1`）、`m2v` block 复用与每 CB 持久上传环（`m2v-block-reuse=0/1`、`m2v-upload-ring=0/1`）、内存压力上限，以及先审计后受控的非扫描可写导入一致性实验（`gpu-import-coherent-exp=0..3`，`[walk]` 失败时保持页表 clean）；`[mfb e1]` 呈现同步独立按帧 trace 排查
+  - 导入缓存的 fence 退休和世代检查通过 ASan/UBSan；`Adreno740` 通过 8 项 AArch64 回归及 5 个 `arm64e` 对象编译；模式 3 在跨 VM/显示所有权可撤销前仍保持写入导入非一致并沿用模式 2 维护策略。已补充 `m2v-pressure-poll` `speculative` 页去重修复、可选 Turnip 着色器按需上传（`tu-lazy-cache=1`）与预热归档（`tu-prime-raw=1`），以及 `NativeAdrenoMetalPlugin.mm` `getprogname()` 判空与关闭导入复用时的环境变量清理；针对 `192–576 MiB` 大型 BO 的按需上传实机对照与活动监视器 Wired 实测待完成。
 - [ ] **N4（N0 冻结后 N4.1 可并行启动：Turnip 内部原生 2D 合成执行器直出 PM4）**：在 `mesa-work` 共置原生执行器（`tu_darwin_metal_*`）与统一提交仲裁器，N0 冻结最小契约后即并行推进 N4.1 独立切片，经跨路径顺序/可见性/fence/复位与整段回退门禁后再分批接管 N4.2 WindowServer 热路径与 N4.3 Chrome/FP16/blur/compute（开关 `m2v-native-2d=0/1`）
-  - N4.1 执行器和提交仲裁已进入本地 40 补丁 Mesa 源码树，精确重放通过。WindowServer 接管与实机像素验证待做。
+  - N4.1 执行器和提交仲裁已进入本地 40 补丁 Mesa 源码树，精确重放通过。完整 PM4 解码测试、WindowServer 接管与实机像素验证待做。
 
-**离线镜像通过校验**。主仓 `0d6fc51f`，sheng `9ef7612`，AdrenoMetal `a41337a`，Adreno740 `fc0b4f0`，DarwinBoot `23fb99d`。普通 DEBUG（SHA-256 前缀 `0b9b42f6d42f`）保留手动菜单。bot-debug（`e4ddec215ddc`）使用 10 秒菜单、`pure-obs` 和 `autoreset=360`。两包均完成载荷回读与自动登录种子校验。新批量录制与原生 2D 的实验开关保持默认关闭，A/B 数据待采。
+**本地集成基线与离线校验**。完整参数与默认状态见 [GPU_BOOT_ARGS_REFERENCE.md](GPU_BOOT_ARGS_REFERENCE.md)。
+- **最新本地源码 pin（尚未重打整包 `boot.img`）**：`UniXNU/UniXNU` `bd96fe2b937b1b29b9d46f871b6b7d6f0d98d0f3`、`UniXNU/UniXNU-sheng` `8397e4ec1a39022d0c813bec0049db748a037ce1`（含 `ramoops` 保护与 `ShengNovatekTouch` `83ba283732d1f04cf256de74ee20375edaa67ca4`）、`UniXNU/AdrenoMetal` `3656790ea2c11eba4d39c70305960dbe25d9f57c`（含 Shader Cache 断点续传/VFX/可选绑定重试/AIR 零掩码与插件判空清理）、`UniXNU/Adreno740` `fc0b4f0f823fc956cf7c231d3dd6de6b38e4fed7`、`UniXNU/DarwinBoot` `23fb99d8c95ad934497bf8c0c0beedf45b74d0a1`、`UniXNU/RamBlock` `6f769a3ad587c839f3caca458b93dd899938acc5`、`UniXNU/ShengUfs` `1da6b40cfc12c11e03ca8c07bf05446d010a3fb6`、`UniXNU/uefi-sheng` `6058307db826659a3c687b51806d692679236b5f`。已通过 26 补丁 pin 校验、57 项根导入检查、macOS `arm64e` 桥接类型检查、双打包脚本 `--check`、7/7 runtime 输入测试与 22/22 主机快检。
+- **最近一次已构建并通过回读校验的离线镜像**：基线为主仓 `0d6fc51f`、sheng `9ef7612`、AdrenoMetal `a41337a`、Adreno740 `fc0b4f0`、DarwinBoot `23fb99d`；普通 DEBUG（SHA-256 前缀 `0b9b42f6d42f`）保留手动菜单，bot-debug（`e4ddec215ddc`）使用 10 秒菜单、`pure-obs` 和 `autoreset=360`，两包均完成载荷回读与自动登录种子校验。基于最新 `bd96fe2b` 的新一版整包镜像待构建。
+- **离线单测基线**（macOS 27.3，`26C5035r`）：25 补丁阶段 runtime 测试 244 通过、6 失败、2 忽略（21 补丁对照 227 通过、6 失败、2 忽略；失败测试同名，其中环境变量读取规则条目从 48 增至 75）；Linux lavapipe 桥接测试 34 通过、6 忽略；完整 PM4 解码测试仍待匹配的宿主 IR3/cffdec 构建。
 
-**本轮离线验证**（macOS 27.3，`26C5035r`）。25 个补丁的 runtime 测试有 244 项通过、6 项失败、2 项忽略。21 个补丁的对照有 227 项通过、6 项失败、2 项忽略。失败测试同名，其中环境变量读取规则报告的条目从 48 增至 75。Linux lavapipe 桥接测试有 34 项通过、6 项忽略。完整 PM4 解码测试仍待匹配的宿主 IR3/cffdec 构建。
-
-**实机待验**。普通 DEBUG 检查关于本机的 Snapdragon 8 Gen 2 名称、活动监视器中的物理内存与 Wired，以及游戏画面和启动。bot-debug 采集窗口拖动、控制中心与网页滚动。台前调度切换与 Chrome 页面加载另用相同内容做 A/B。物理内存 8 GB 和 Wired 约 1.4 GiB 均为目标。
+**实机待验与阻塞**。全部实验开关保持默认关闭（opt-in）。普通 DEBUG 待验关于本机 Snapdragon 8 Gen 2 名称、活动监视器物理内存（目标 8 GB）与 Wired（目标约 1.4 GiB），以及游戏启动与渲染；bot-debug 待采窗口拖动、控制中心、网页滚动，以及台前调度切换、Chrome 同内容加载与 `tu-lazy-cache=1` 精确 A/B。多组桌面实机中偶发的 GPU 抢占超时恢复（`guilty=0`）仍待根因修复。
 
 - [ ] 启动内存回收：以实测 7.313 GiB 为基线，先核对 74.54 MiB 旧内核预留区，再核对 56.10 MiB DXE 堆，逐段记录新增页数和睡眠唤醒结果。[候选区间与验证方法](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)

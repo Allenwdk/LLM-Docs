@@ -9,7 +9,7 @@
 动工或提 PR 前，按问题现象、组件名、启动参数、符号或报错原文检索现有文档：
 
 - `m2v` 当前进度与待验证项：[m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)
-- 架构约束、优化路线与已暂缓方案：[m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)
+- 架构约束、优化路线与已暂缓方案：[m2v/GPU_ARCHITECTURE_AND_ROADMAP.md](m2v/GPU_ARCHITECTURE_AND_ROADMAP.md)、[m2v/NATIVE_HOTPATH_ROADMAP.md](m2v/NATIVE_HOTPATH_ROADMAP.md)
 - 启动参数与回退开关：[m2v/GPU_BOOT_ARGS_REFERENCE.md](m2v/GPU_BOOT_ARGS_REFERENCE.md)
 - 开发、排障与审查要点：[m2v/GPU_DEVELOPMENT_GUIDE.md](m2v/GPU_DEVELOPMENT_GUIDE.md)
 - 原生驱动进度、方案与接口契约：[native-metal/README.md](native-metal/README.md)、[native-metal/MACOS_METAL_BUNDLE_CONTRACT.md](native-metal/MACOS_METAL_BUNDLE_CONTRACT.md)
@@ -18,33 +18,38 @@
 
 ## 2. `UniXNU` GPU PR 与 `LLM-Docs` 联动规则
 
-向 `UniXNU` 相关仓库提交 GPU 或显示栈代码 PR（性能优化、Bug 修复、新特性、内存治理、启动参数变更或跨仓 ABI 调整）时，**必须同步更新 `UniXNU/LLM-Docs` 进度**，避免后续开发者重复试错或重复实现：
+向 `UniXNU` 相关仓库提交 GPU 或显示栈代码 PR（性能优化、Bug 修复、新特性、内存治理、启动参数变更或跨仓 ABI 调整）时，必须遵守 PR 门禁并**同步更新 `UniXNU/LLM-Docs` 进度**，避免后续开发者重复试错或重复实现：
 
-1. **同步提交与互链**：创建 GPU 代码 PR 时，同步创建或更新对应 `LLM-Docs` PR。代码 PR 正文附上 `LLM-Docs` PR 链接；`LLM-Docs` PR 列出全部关联的代码 PR 链接。
-2. **分阶段更新状态**：代码 PR 未合并前，文档按实际标为 `进行中`、`待合并` 或 `阻塞`。代码合并后，在对应 `LLM-Docs` PR 中回填实际合并 commit SHA、跨仓状态及最终进度与验证结果，随该 `LLM-Docs` PR 合并完成闭环。
-3. **负结果与验证同样入档**：仅产生重要负结果、阻塞定位、硬件/系统边界确认或实机回归结果的工作，即使没有代码合并，也须同步更新 `LLM-Docs`。
-4. **跨仓 PR 模板同步**：建议在 `UniXNU` 各 GPU 相关仓库的 PR 模板中加入以下检查项，由审查者核对：
-   `- [ ] 已同步更新 UniXNU/LLM-Docs 开发进度并附上关联 PR/提交链接`
+1. **自测通过前一律 `Draft`，禁止转为 `Ready for Review`**：任何代码或功能 PR 在经由 Agent 或人类开发者**实际自行测试通过**前，一律必须以 `Draft` 状态提交并保持 `Draft`，不允许直接提交为非 `Draft` 的正式审查 PR 或转为 `Ready for Review`。仅当完成与改动范围匹配的自行验证（编译构建、相关单测，以及涉及运行时/驱动/硬件行为时的对应实机测试）且在 PR 正文中如实列明测试方、范围与结果后，方可转为 `Ready for Review`。
+2. **同步提交与互链**：创建 GPU 代码 PR 时，同步创建或更新对应 `LLM-Docs` PR。代码 PR 正文附上 `LLM-Docs` PR 链接；`LLM-Docs` PR 列出全部关联的代码 PR 链接。
+3. **分阶段更新状态**：代码 PR 未合并前，文档按实际标为 `进行中`、`待合并` 或 `阻塞`。代码合并后，在对应 `LLM-Docs` PR 中回填实际合并 commit SHA、跨仓状态及最终进度与验证结果，随该 `LLM-Docs` PR 合并完成闭环。
+4. **负结果与验证同样入档**：仅产生重要负结果、阻塞定位、硬件/系统边界确认或实机回归结果的工作，即使没有代码合并，也须同步更新 `LLM-Docs`。
+5. **跨仓 PR 模板同步**：建议在 `UniXNU` 各 GPU 相关仓库的 PR 模板中加入以下检查项，由审查者核对：
+   - `- [ ] 已由 Agent 或人类开发者完成与改动范围匹配的自行测试并通过（未通过前保持 Draft，不转为 Ready for Review）`
+   - `- [ ] 已同步更新 UniXNU/LLM-Docs 开发进度并附上关联 PR/提交链接`
 
 文档修字或单仓无行为变化的小修不强制新增报告，按实际影响更新对应条目即可。
 
 ## 3. 文件职责与更新位置
 
-保持单一事实来源：当前启动参数以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准，`m2v` 当前进度以 `m2v/TODO_TRACKER.md` 为准，`native-metal` 当前进度以 `native-metal/README.md` 为准（任务增多后再增设独立跟踪表）。其他页面优先使用相对链接引用，不复制多份同步维护的表。仓库根目录与各子目录下的中文文档在 `en/` 下保有同路径英文镜像，新增或修改文档时同步维护中英文两版及顶部语言切换链接。
+保持单一事实来源：当前启动参数以 `m2v/GPU_BOOT_ARGS_REFERENCE.md` 为准，`m2v` 当前进度以 `m2v/TODO_TRACKER.md` 为准，`native-metal` 当前进度以 `native-metal/TODO_TRACKER.md` 与 `native-metal/README.md` 为准。其他页面优先使用相对链接引用，不复制多份同步维护的表。仓库根目录与各子目录下的中文文档在 `en/` 下保有同路径英文镜像，新增或修改文档时同步维护中英文两版及顶部语言切换链接。
 
 | 文件 | 职责与更新时机 |
 | --- | --- |
 | `README.md`（`en/README.md`） | 目录索引与规范入口；新增、重命名或删除文档时同步更新 |
-| `CONTRIBUTING.md`（`en/CONTRIBUTING.md`） | 开发进度更新与文档维护规范 |
+| `CONTRIBUTING.md`（`en/CONTRIBUTING.md`） | 开发进度更新、PR `Draft` 门禁与文档维护规范 |
 | `m2v/TODO_TRACKER.md` | `m2v` 路线当前里程碑状态、阻塞项与待验证项；保留简短结论并链接详细依据 |
 | `m2v/GPU_BOOT_ARGS_REFERENCE.md` | 启动参数增删改、默认值、作用、解析位置与 `=0` 回退开关；未合并改动须标明待合并，不覆盖现行默认行为 |
 | `m2v/GPU_ARCHITECTURE_AND_ROADMAP.md` | `m2v` 架构设计、阶段门禁、优化路线与已证伪/暂缓的方案边界 |
+| `m2v/NATIVE_HOTPATH_ROADMAP.md` | `m2v` 链路高 ROI 渐进原生化（N0–N4）架构契约、并行轨道与验收门禁 |
 | `m2v/GPU_DEVELOPMENT_GUIDE.md` | 可复用的性能分析、构建/单测方法、高频审查缺陷、多仓合并顺序与故障排查表 |
 | `m2v/M2V_GPU_REPORT_<YYYY-MM-DD>.md` | 特定基线的阶段汇总与实机验证快照；作为历史快照保留，不为了追随最新状态反复改写旧快照 |
 | `m2v/GPU_SOURCE_AUDIT_<YYYY-MM-DD>.md` | 跨仓源码审计与边界核对快照 |
-| `native-metal/README.md` | 原生 `Metal → Adreno 740` 进度、架构、硬件基线、阶段路线与原型结论 |
+| `native-metal/README.md` | 原生 `Metal → Adreno 740` 架构、硬件基线、阶段路线与原型结论 |
+| `native-metal/TODO_TRACKER.md` | 原生驱动当前开发进度、PR 合并记录、已确认负结果与后续优化项 |
 | `native-metal/MACOS_METAL_BUNDLE_CONTRACT.md` | 原生 Metal Bundle 发现、签名、SPI、内核 ABI 与编译链接契约 |
 | `native-metal/M2V_REFERENCE_BASELINE.md` | `m2v` 实测性能、内存/BO、应用兼容性与 120 Hz 避坑参考基线（NativeGPU 对照用） |
+| `native-metal/NATIVE_METAL_BRINGUP_REPORT_<YYYY-MM-DD>.md` | 原生驱动阶段性点亮与实机性能报告快照 |
 
 ## 4. 状态与验证证据分开记录
 
@@ -105,12 +110,14 @@
 
 - 关联文档 PR / 提交：填写对应 UniXNU/LLM-Docs PR 或合并提交链接
 - 更新文件：按实际改动填写（如 `m2v/TODO_TRACKER.md`、`m2v/GPU_BOOT_ARGS_REFERENCE.md` 或 `native-metal/README.md`，以及对应 `en/` 镜像）
+- 自测状态与执行方：Agent / 人类开发者 — 通过 / 未完成（未通过前本 PR 保持 `Draft`，不转为 `Ready for Review`）
 - 实际验证范围：构建 / 单测 / 实机（注明设备、系统版本与未验证项）
 ```
 
 ## 8. 提交前检查清单
 
-1. **状态与证据一致**：进度状态与分项验证结果分开标明，未把设计推断、构建通过或单测通过写成实机通过。
-2. **PR 与跨仓互链完整**：GPU 代码 PR 与 `LLM-Docs` PR 已互链；跨仓依赖逐仓标明状态，代码合并后已回填实际合并 SHA。
-3. **联动文件与双语镜像同步**：新增/修改启动参数已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`，中文原路径与 `en/` 英文镜像保持一致。
-4. **链接与脱敏通过**：仓库内相对链接有效，命令可直接执行，无本机路径、设备序列号、凭据或无关工具标识泄漏。
+1. **PR `Draft` 门禁合规**：未经 Agent 或人类开发者完成与改动范围匹配的自行测试并通过前，PR 保持 `Draft`，未转为 `Ready for Review`。
+2. **状态与证据一致**：进度状态与分项验证结果分开标明，未把设计推断、构建通过或单测通过写成实机通过。
+3. **PR 与跨仓互链完整**：GPU 代码 PR 与 `LLM-Docs` PR 已互链；跨仓依赖逐仓标明状态，代码合并后已回填实际合并 SHA。
+4. **联动文件与双语镜像同步**：新增/修改启动参数已同步 `m2v/GPU_BOOT_ARGS_REFERENCE.md`，新增或改名文档已同步 `README.md`，中文原路径与 `en/` 英文镜像保持一致。
+5. **链接与脱敏通过**：仓库内相对链接有效，命令可直接执行，无本机路径、设备序列号、凭据或无关工具标识泄漏。
