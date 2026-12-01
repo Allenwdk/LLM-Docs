@@ -57,3 +57,7 @@ See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetr
 **Device checks pending and active blockers**. All experimental toggles remain off by default (opt-in). Manual DEBUG needs hardware checks for the Snapdragon 8 Gen 2 name in About This Mac, physical memory (target 8 GB) and Wired memory (target ~1.4 GiB) in Activity Monitor, and game launch and rendering; bot-debug needs window dragging, Control Center, web scrolling, plus matched-content A/B for Stage Manager switching, Chrome page loads, and `tu-lazy-cache=1`. Intermittent GPU preemption-timeout recoveries (`guilty=0`) observed across desktop boots still require root-cause resolution.
 
 - [ ] Boot memory reclamation: starting from the measured 7.313 GiB, check the 74.54 MiB legacy kernel reservation first, then the 56.10 MiB DXE heap. Record newly adopted pages and sleep/wake results for each range. [Candidate ranges and verification](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)
+
+## Uke compositor worker scheduling
+
+PRs published, awaiting upstream review: combine worker-start QoS, adopted encoder policy propagation and fence watcher QoS integration. The owner accepted smooth switching on the production port; standalone upstream export and validation scope are in the [development guide](GPU_DEVELOPMENT_GUIDE.md#uke-compositor-worker-scheduling-policy).
