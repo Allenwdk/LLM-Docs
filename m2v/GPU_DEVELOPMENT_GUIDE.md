@@ -32,6 +32,23 @@
 - **运行时与驱动回收（M6.2–M6.4）**：启用 `m2v-lazy-staging=1`、`m2v-trim-reserves=1` 与 `tu-bo-cache-trim=1`，限制 Turnip 对 `>4 MiB` BO 重复缓存并回收空闲池，全系统 Wired 内存从 `4.11 GiB` 降至 `1.72–2.39 GiB`（`0` swap）。
 - **单进程固定开销收紧（M6.5，patch `0014`）**：将 `metal2vulkan` bindless descriptor 数组缩减为 `TEXTURES=16,384`、`LEVEL_ELEMENTS=4,096`、`SAMPLERS=2,000`、`SAMPLER_VARIANTS=2,000`（同步升级 `SEMANTICS_VERSION` 至 `2303`），并将 `ALLOCATION_LEN` / `REGION_LEN` 降至 `4 MiB`、`reserve_low_water_bytes` 降至 `1 MiB`。单进程 descriptor pool 理论占用从约 `28 MiB` 降至约 `6 MiB`，实机收益待合并后整包构建验证。
 
+<a id="sheng-boot-memory"></a>
+
+#### sheng 启动内存回收（2026-12-01）
+
+在 macOS 27.3（26C5035r）的同一次启动中，开机和两小时着色器测试结束时，`sysctl -n hw.memsize` 均为 **7,852,572,672 字节（7.313 GiB）**。另有早期实机观察称活动监视器「内存 → 物理内存」曾显示 **8 GB**，对应启动包和原始读数已无法核对。
+
+以 8192 MiB 板载容量计，恢复环境设备树的 `/memory/reg` 列出 7888.625 MiB，其中约 254.06 MiB 与已启用的固定保留区重叠。对照 macOS 启动时接管的低地址区间，尚有约 145.74 MiB 需要逐段核对。
+
+| 优先级 | 区域 | 候选容量 | 接管前的检查 |
+|---|---|---:|---|
+| 1 | UEFI 旧内核预留区，两段 | 74.54 MiB | 当轮 initrd 位于两段之外。读取 DarwinBoot 的 `darwinboot-loader-inputs`，核对启动镜像和 initrd 的实际范围及移交状态。 |
+| 2 | UEFI DXE 堆 | 56.10 MiB | 对照 EFI 最终内存图，排除运行时服务、设备及启动载荷仍在引用的页。 |
+
+若两类候选页均可释放，最多可增加 **130.64 MiB**，对应这一基线约 **7.441 GiB**。估算已排除 15 MiB 固件转储区以及运行时数据、ADSP 缓冲和不足一页的余量。
+
+逐段用相同配置做临时启动对照。记录 XNU 新增接管页数和页大小，核对其乘积与 `hw.memsize` 增量，再记录活动监视器「物理内存」与睡眠唤醒结果。Wired 占用单独计量。
+
 ### 2.3 观测校验与反证
 
 - **环形缓冲回卷校验**：读取 `phase1.ws.corr.bin` 等定长环形日志时，必须与场景起止时间戳对齐；超过环形容量时，在场景结束点导出边界快照。

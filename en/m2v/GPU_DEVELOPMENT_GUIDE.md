@@ -32,6 +32,23 @@ Current development builds on the following merged upstream commits:
 - **Runtime and driver reclamation (M6.2–M6.4)**: Enabling `m2v-lazy-staging=1`, `m2v-trim-reserves=1`, and `tu-bo-cache-trim=1` caps duplicate Turnip caching for `>4 MiB` BOs and trims idle pools, reducing system-wide Wired memory from `4.11 GiB` to `1.72–2.39 GiB` (`0` swap).
 - **Per-process fixed-overhead reduction (M6.5, patch `0014`)**: Tightens `metal2vulkan` bindless descriptor arrays to `TEXTURES=16,384`, `LEVEL_ELEMENTS=4,096`, `SAMPLERS=2,000`, `SAMPLER_VARIANTS=2,000` (bumping `SEMANTICS_VERSION` to `2303`), and lowers `ALLOCATION_LEN` / `REGION_LEN` to `4 MiB` and `reserve_low_water_bytes` to `1 MiB`. Theoretical per-process descriptor pool footprint drops from ~`28 MiB` to ~`6 MiB`; on-device savings await post-merge full-package verification.
 
+<a id="sheng-boot-memory"></a>
+
+#### Boot memory reclamation on sheng (2026-12-01)
+
+On macOS 27.3 (26C5035r), `sysctl -n hw.memsize` returned **7,852,572,672 bytes (7.313 GiB)** both at startup and after a two-hour shader test on the same boot. An earlier device observation reported **8 GB** in Activity Monitor under Memory → Physical Memory. The corresponding boot package and raw reading are unavailable for comparison.
+
+Of the installed 8192 MiB, the recovery device tree lists 7888.625 MiB in `/memory/reg`. About 254.06 MiB overlaps enabled fixed reservations. Comparing the remaining low-bank ranges with the macOS boot handoff leaves about 145.74 MiB to examine.
+
+| Priority | Region | Candidate size | Check before reclaiming pages |
+|---|---|---:|---|
+| 1 | Two legacy UEFI kernel reservation ranges | 74.54 MiB | The initrd on the measured boot lay outside both ranges. Read DarwinBoot’s `darwinboot-loader-inputs` to check the boot image and initrd extents and their handoff state. |
+| 2 | UEFI DXE heap | 56.10 MiB | Check the final EFI memory map and exclude pages still referenced by runtime services, devices or boot payloads. |
+
+If both candidates can be released in full, the gain is at most **130.64 MiB**, bringing this baseline to about **7.441 GiB**. The estimate excludes the 15 MiB firmware dump region, runtime data, the ADSP buffer and a sub-page remainder.
+
+Test one range at a time using temporary boots with matching configurations. Multiply the number of pages newly adopted by XNU by the page size and compare the result with the change in `hw.memsize`. Record Physical Memory in Activity Monitor and verify sleep and wake. Measure wired usage separately.
+
 ### 2.3 Measurement Validation and Falsification
 
 - **Ring-buffer wraparound checks**: Align fixed-size ring logs such as `phase1.ws.corr.bin` with scenario start/end timestamps; when runs exceed ring capacity, export a boundary snapshot at scenario completion.
