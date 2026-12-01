@@ -4,6 +4,9 @@
 
 This document lists graphics, display, and memory boot arguments exposed by `AdrenoMetal`, `Adreno740`, `GopFramebuffer`, and `DarwinBoot`. Every optimization enabled by default retains a `=0` fallback toggle for fault isolation and same-binary A/B testing.
 
+> [!NOTE]
+> Arguments or tightened defaults marked **`[Pending upstream]`** exist only on the integration branch (`CrossDarwin/*` `integrate/prs-2026-12-01` or linked upstream Draft PRs) and are not yet merged into `UniXNU/*:main`.
+
 ## 1. Passing Arguments
 
 Pass space-separated flags via kernel `boot-args`. Example:
@@ -19,11 +22,11 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | Boot-Arg | Default | Environment Variable | Effect |
 | --- | --- | --- | --- |
 | `m2v-dyn-fb=0` | Enabled | `METAL2VULKAN_DYN_FEEDBACK_LOOP=0` | Disable dynamic feedback loop and fall back to static feedback bits |
-| `m2v-ds-prune=0` | Enabled | `NATIVE_METAL_DS_PRUNE=0` | Disable separate depth/stencil redundant transfer pruning |
-| `m2v-ds-continue=0` | Enabled | `NATIVE_METAL_DS_CONTINUE=0` | Disable separate depth/stencil continuation optimization |
-| `m2v-ds-shared=1` / `=0` | Disabled | `NATIVE_METAL_DS_SHARED=1` / `0` | Opt-in shared depth/stencil storage (also honors `NativeAdrenoMetal.ds-shared` / `NativeAdrenoMetal.ds-shared-disabled` markers; explicit disable wins over enable) |
-| `m2v-ds-native=1` | Disabled | `NATIVE_METAL_DS_NATIVE=1` | [UniXNU/UniXNU#338](https://github.com/UniXNU/UniXNU/pull/338) experimental toggle: request the versioned native split D/S runtime path only (also honors `NativeAdrenoMetal.ds-native` marker); does not enable the unregistered Mesa compiler patch |
-| `m2v-ds-feedback=1` | Disabled | `NATIVE_METAL_DS_FEEDBACK=1` | Opt-in native depth/stencil feedback comparison path (also honors `NativeAdrenoMetal.ds-feedback` marker) |
+| `m2v-ds-prune=0` | Enabled `[Pending upstream]` | `NATIVE_METAL_DS_PRUNE=0` | `[Pending upstream]` ([AdrenoMetal#81](https://github.com/UniXNU/AdrenoMetal/pull/81) / integration branch) Disable separate depth/stencil redundant transfer pruning |
+| `m2v-ds-continue=0` | Enabled `[Pending upstream]` | `NATIVE_METAL_DS_CONTINUE=0` | `[Pending upstream]` ([AdrenoMetal#81](https://github.com/UniXNU/AdrenoMetal/pull/81) / integration branch) Disable separate depth/stencil continuation optimization |
+| `m2v-ds-shared=1` / `=0` | Disabled `[Pending upstream]` | `NATIVE_METAL_DS_SHARED=1` / `0` | `[Pending upstream]` ([AdrenoMetal#82](https://github.com/UniXNU/AdrenoMetal/pull/82) / integration branch) Opt-in shared depth/stencil storage (also honors `NativeAdrenoMetal.ds-shared` / `NativeAdrenoMetal.ds-shared-disabled` markers; explicit disable wins over enable) |
+| `m2v-ds-native=1` | Disabled `[Pending upstream]` | `NATIVE_METAL_DS_NATIVE=1` | `[Pending upstream]` ([UniXNU#338](https://github.com/UniXNU/UniXNU/pull/338) / integration branch) Experimental toggle: request the versioned native split D/S runtime path only (also honors `NativeAdrenoMetal.ds-native` marker); does not enable the unregistered Mesa compiler patch |
+| `m2v-ds-feedback=1` | Disabled `[Pending upstream]` | `NATIVE_METAL_DS_FEEDBACK=1` | `[Pending upstream]` ([AdrenoMetal#81](https://github.com/UniXNU/AdrenoMetal/pull/81) / integration branch) Opt-in native depth/stencil feedback comparison path (also honors `NativeAdrenoMetal.ds-feedback` marker) |
 | `m2v-fe-dedup=0` | Enabled | `METAL2VULKAN_FE_DEDUP=0` | Disable frontend/runtime render-state deduplication |
 | `m2v-pass-fusion=0` | Enabled | Unset `METAL2VULKAN_PASS_FUSION` | Disable safe adjacent render-encoder fusion within the same CB |
 | `m2v-fb-inpass=0` | Enabled | Unset `METAL2VULKAN_FB_INPASS` | Disable in-pass `BY_REGION` feedback barrier and lazy pass start |
@@ -31,10 +34,10 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `m2v-inline=0` / `m2v-inline-encode=0` | Enabled | Unset `METAL2VULKAN_INLINE_ENCODE` | Disable caller-thread inline encoding and restore dedicated encoder thread |
 | `m2v-lazy-staging=0` | Enabled | Unset `METAL2VULKAN_LAZY_STAGING` | Disable lazy staging-memory allocation |
 | `m2v-trim-reserves=0` | Enabled | Unset `METAL2VULKAN_TRIM_RESERVES` | Disable idle reserve / `PlaceBlock` memory trimming |
-| `m2v-reserve-idle-ms=N` | `2000` | `METAL2VULKAN_RESERVE_IDLE_MS=N` | Set idle reserve trim timeout in milliseconds |
+| `m2v-reserve-idle-ms=N` | Unset (runtime default; integration `[Pending upstream]` sets `2000`) | `METAL2VULKAN_RESERVE_IDLE_MS=N` | Set idle reserve trim timeout in milliseconds |
 | `m2v-reserve-low-water-mb=N` | Unset (runtime default) | `METAL2VULKAN_RESERVE_LOW_WATER_MB=N` | Override reserve trim low-water mark in MiB |
-| `m2v-purge-age-ms=N` | Unset (frontend default) | `NATIVE_METAL_PURGE_AGE_MS=N` | Override purgeable resource aging threshold in milliseconds |
-| `m2v-import-idle-ms=N` | Unset (frontend default) | `NATIVE_METAL_IMPORT_IDLE_MS=N` | Override idle timeout for external import trim in milliseconds |
+| `m2v-purge-age-ms=N` | Unset `[Pending upstream]` | `NATIVE_METAL_PURGE_AGE_MS=N` | `[Pending upstream]` Override purgeable resource aging threshold in milliseconds |
+| `m2v-import-idle-ms=N` | Unset `[Pending upstream]` | `NATIVE_METAL_IMPORT_IDLE_MS=N` | `[Pending upstream]` Override idle timeout for external import trim in milliseconds |
 | `m2v-dontcare-store=0` | Enabled | `METAL2VULKAN_DONTCARE_STORE=0` | Disable `DONT_CARE` final-store elision |
 | `m2v-over-directional=0` | Enabled | `METAL2VULKAN_OVER_DIRECTIONAL=0` | Disable directional copy skip on `Over` shadow textures |
 | `m2v-over-seed-skip=0` | Enabled | `METAL2VULKAN_OVER_SEED_SKIP=0` | Disable `IOSurfaceGetSeed` + `SurfaceGenTable` upload skip |
@@ -43,30 +46,30 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `m2v-msaa=1` | Disabled | `NATIVE_METAL_SINGLE_SAMPLE=0` | Enable multisampling (single-sample by default) |
 | `m2v-honest-samples=1` | Disabled | `METAL2VULKAN_HONEST_SAMPLES=1` | Report only actually supported sample counts |
 | `tu-bo-cache-trim=0` | Enabled | Unset `TU_DARWIN_BO_CACHE_IDLE_TRIM` | Disable Turnip large-BO dedup caching and idle eviction |
-| `tu-bo-cache-tight=0` | Enabled | Adjust `TU_DARWIN_BO_CACHE_MAX_MB` and `TU_DARWIN_BO_CACHE_MAX_BO_MB` defaults | Revert tightened Turnip BO cache defaults (compositor `WindowServer`/`backboardd` `24/8 MiB`, other processes `4/2 MiB` back to `48/16` and `16/8 MiB`; explicit numeric overrides win) |
-| `tu-bo-cache-max-mb=N` | Compositor `24` / other `4` | `TU_DARWIN_BO_CACHE_MAX_MB=N` | Explicitly override total Turnip BO cache cap in MiB (wins over `tu-bo-cache-tight`) |
-| `tu-bo-cache-max-bo-mb=N` | Compositor `8` / other `2` | `TU_DARWIN_BO_CACHE_MAX_BO_MB=N` | Explicitly override per-BO Turnip cache cap in MiB (wins over `tu-bo-cache-tight`) |
+| `tu-bo-cache-tight=0` | Enabled `[Pending upstream]` | Adjust `TU_DARWIN_BO_CACHE_MAX_MB` and `TU_DARWIN_BO_CACHE_MAX_BO_MB` defaults | `[Pending upstream]` Revert tightened Turnip BO cache defaults on the integration branch (compositor `WindowServer`/`backboardd` `24/8 MiB`, other processes `4/2 MiB` back to upstream `48/16` and `16/8 MiB`; explicit numeric overrides win) |
+| `tu-bo-cache-max-mb=N` | Unset (upstream `48`/`16`; integration `[Pending upstream]` compositor `24` / other `4`) | `TU_DARWIN_BO_CACHE_MAX_MB=N` | Explicitly override total Turnip BO cache cap in MiB (wins over `tu-bo-cache-tight`) |
+| `tu-bo-cache-max-bo-mb=N` | Unset (upstream `16`/`8`; integration `[Pending upstream]` compositor `8` / other `2`) | `TU_DARWIN_BO_CACHE_MAX_BO_MB=N` | Explicitly override per-BO Turnip cache cap in MiB (wins over `tu-bo-cache-tight`) |
 | `tu-linear-exact-h=0` | Enabled | `TU_EXPLICIT_LINEAR_EXACT_HEIGHT=0` | Disable exact-height layout for sampled linear textures (`OPT-C`) |
 | `tu-rt-h=0` / `tu-linear-exact-h-rt=0` | Enabled | Unset `TU_EXPLICIT_LINEAR_EXACT_HEIGHT_RT` | Disable exact-height layout for `COLOR_ATTACHMENT` linear targets |
 | `tu-autotune=0..4` | `profiled` | `TU_AUTOTUNE_ALGO` / `TU_AUTOTUNE_FLAGS` | `0` reverts to `bandwidth`; `2` = `profiled+tune_small`; `3` = `bandwidth+big_gmem`; `4` = `prefer_gmem` |
 | `tu-cb=0` | Enabled | `tu_allow_concurrent_binning=false` | Disable A7xx concurrent binning |
 | `tu-fbc=0` | Enabled | `tu_enable_fast_border_color_for_undefined_formats=false` | Disable hardware fast border color |
-| `m2v-cmd-batch=1` | Disabled | `METAL2VULKAN_CMD_BATCH=1` | N1 experimental toggle: enable frontend POD render command batching and semantic dedup (currently held pending A/B) |
-| `m2v-single-consumer=1` | Disabled | `METAL2VULKAN_SINGLE_CONSUMER=1` | N1 experimental toggle: enable single-consumer direct encode and inline submit |
-| `m2v-async-pso=1` | Disabled | `METAL2VULKAN_ASYNC_PSO=1` | G1 experimental toggle: enable bounded-concurrency async pipeline state compilation |
-| `m2v-caps-strict=1` | Disabled | `METAL2VULKAN_CAPS_STRICT=1` | G1 experimental toggle: enforce strict single-sample capability consistency |
-| `m2v-pass-fusion-v2=1` | Disabled | `METAL2VULKAN_PASS_FUSION_V2=1` | N2 experimental toggle: enable extended intra-batch pass fusion |
-| `m2v-desc-opt=1` | Disabled | `METAL2VULKAN_DESC_OPT=1` | N2 experimental toggle: enable Vulkan binding and push-constant optimizations |
-| `tu-gmem-qual=1` | Disabled | `TU_DARWIN_GMEM_QUAL=1` | N2 experimental toggle: enable GMEM profiling qualification on large 2–4 draw passes (preserving `no_linear_height4_pad` guard) |
-| `m2v-block-reuse=1` | Disabled | `METAL2VULKAN_BLOCK_REUSE=1` | N3 experimental toggle: enable fence-retired `m2v` memory block reuse |
-| `m2v-block-reuse-cap-mb=N` | Compositor `32` / other `12` | `METAL2VULKAN_BLOCK_REUSE_CAP_MB=N` | Set `m2v` block reuse cap in MiB (compositor = `WindowServer`/`backboardd`) |
-| `m2v-upload-ring=1` | Disabled | `METAL2VULKAN_UPLOAD_RING=1` | N3 experimental toggle: enable persistent per-CB upload ring |
-| `m2v-upload-ring-kb=N` | Compositor `2048` / other `512` | `METAL2VULKAN_UPLOAD_RING_KB=N` | Set persistent per-CB upload ring size in KiB (compositor = `WindowServer`/`backboardd`) |
-| `m2v-import-reuse=1` | Disabled | `TU_DARWIN_IMPORT_REUSE=1` (plus `TU_DARWIN_IMPORT_CACHE_*`) | N3 experimental toggle: enable Turnip external import BO/VA reuse (compares 17-member identity struct including `version`/`reserved`; compositor cap `48/8 MiB`, other `16/4 MiB`) |
-| `m2v-pressure-poll=1` | Disabled | `METAL2VULKAN_PRESSURE_POLL=1` | N3 experimental toggle: enable low-free-RAM polling fallback for cache trimming |
-| `tu-lazy-cache=1` | Disabled | `TU_DARWIN_LAZY_CACHE=1` | Turnip experimental toggle: defer imported shader cache uploads until first use |
-| `tu-prime-raw=1` | Disabled | `TU_DARWIN_PRIME_ARCHIVE=1` | macOS `ShaderCacheWorker`-only experimental toggle: archive compiled Turnip shader objects during priming |
-| `m2v-native-2d=1` | Disabled | `TU_DARWIN_NATIVE_2D=1` | N4.1 experimental toggle: enable Turnip co-located 2D BGRA8 native executor and per-queue submission arbiter |
+| `m2v-cmd-batch=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_CMD_BATCH=1` | `[Pending upstream]` N1 experimental toggle: enable frontend POD render command batching and semantic dedup (currently held pending A/B) |
+| `m2v-single-consumer=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_SINGLE_CONSUMER=1` | `[Pending upstream]` N1 experimental toggle: enable single-consumer direct encode and inline submit |
+| `m2v-async-pso=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_ASYNC_PSO=1` | `[Pending upstream]` G1 experimental toggle: enable bounded-concurrency async pipeline state compilation |
+| `m2v-caps-strict=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_CAPS_STRICT=1` | `[Pending upstream]` G1 experimental toggle: enforce strict single-sample capability consistency |
+| `m2v-pass-fusion-v2=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_PASS_FUSION_V2=1` | `[Pending upstream]` N2 experimental toggle: enable extended intra-batch pass fusion |
+| `m2v-desc-opt=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_DESC_OPT=1` | `[Pending upstream]` N2 experimental toggle: enable Vulkan binding and push-constant optimizations |
+| `tu-gmem-qual=1` | Disabled `[Pending upstream]` | `TU_DARWIN_GMEM_QUAL=1` | `[Pending upstream]` N2 experimental toggle: enable GMEM profiling qualification on large 2–4 draw passes (preserving `no_linear_height4_pad` guard) |
+| `m2v-block-reuse=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_BLOCK_REUSE=1` | `[Pending upstream]` N3 experimental toggle: enable fence-retired `m2v` memory block reuse |
+| `m2v-block-reuse-cap-mb=N` | Compositor `32` / other `12` `[Pending upstream]` | `METAL2VULKAN_BLOCK_REUSE_CAP_MB=N` | `[Pending upstream]` Set `m2v` block reuse cap in MiB (compositor = `WindowServer`/`backboardd`) |
+| `m2v-upload-ring=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_UPLOAD_RING=1` | `[Pending upstream]` N3 experimental toggle: enable persistent per-CB upload ring |
+| `m2v-upload-ring-kb=N` | Compositor `2048` / other `512` `[Pending upstream]` | `METAL2VULKAN_UPLOAD_RING_KB=N` | `[Pending upstream]` Set persistent per-CB upload ring size in KiB (compositor = `WindowServer`/`backboardd`) |
+| `m2v-import-reuse=1` | Disabled `[Pending upstream]` | `TU_DARWIN_IMPORT_REUSE=1` (plus `TU_DARWIN_IMPORT_CACHE_*`) | `[Pending upstream]` N3 experimental toggle: enable Turnip external import BO/VA reuse (compares 17-member identity struct including `version`/`reserved`; compositor cap `48/8 MiB`, other `16/4 MiB`) |
+| `m2v-pressure-poll=1` | Disabled `[Pending upstream]` | `METAL2VULKAN_PRESSURE_POLL=1` | `[Pending upstream]` N3 experimental toggle: enable low-free-RAM polling fallback for cache trimming |
+| `tu-lazy-cache=1` | Disabled `[Pending upstream]` | `TU_DARWIN_LAZY_CACHE=1` | `[Pending upstream]` Turnip experimental toggle: defer imported shader cache uploads until first use |
+| `tu-prime-raw=1` | Disabled `[Pending upstream]` | `TU_DARWIN_PRIME_ARCHIVE=1` | `[Pending upstream]` macOS `ShaderCacheWorker`-only experimental toggle: archive compiled Turnip shader objects during priming |
+| `m2v-native-2d=1` | Disabled `[Pending upstream]` | `TU_DARWIN_NATIVE_2D=1` | `[Pending upstream]` N4.1 experimental toggle: enable Turnip co-located 2D BGRA8 native executor and per-queue submission arbiter |
 
 ## 3. `Adreno740` Kernel Driver Arguments
 
@@ -75,7 +78,7 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `gpu-maint-scoped=0` | `1` (enabled) | Disable manifest-scoped cache maintenance (fall back to full table) |
 | `gpu-maint-all=1` | `0` (disabled) | Force full-table cache maintenance, also disabling `gpu-maint-scoped` and `gpu-impw-seed-skip` |
 | `gpu-impw-seed-skip=0..2` | `1` | Control submit-time CPU cache-flush skip policy for imported surfaces: `0` off, `1` skips `WorkSubmit` clean on eligible read-only entries, `2` extends skip to eligible write entries (`WorkComplete` `dc civac` is never skipped) |
-| `gpu-import-coherent-exp=0..3` | `0` (disabled) | N3 experimental toggle: `1` shadow audit only, `2` guarded `WorkSubmit` clean skip on single-owner non-scanout writes with non-coherent PTEs preserved, `3` requested WB-IS entry (keeps writable imports non-coherent and retains guarded mode-2 maintenance until cross-VM and display ownership revocation is implemented; `[walk]` page-table cleans stay enabled) |
+| `gpu-import-coherent-exp=0..3` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` N3 experimental toggle: `1` shadow audit only, `2` guarded `WorkSubmit` clean skip on single-owner non-scanout writes with non-coherent PTEs preserved, `3` requested WB-IS entry (keeps writable imports non-coherent and retains guarded mode-2 maintenance until cross-VM and display ownership revocation is implemented; `[walk]` page-table cleans stay enabled) |
 | `gpu-status-page=0` | Enabled | Disable read-only shared fence/status page (fall back to `GetStatus` traps) |
 | `gpu-fence-wake=0` | Enabled | Disable hardware-IRQ-driven fence wakeup |
 | `gpu-pool=0` | `1` (enabled) | Disable kernel memory-pool reuse |
@@ -93,12 +96,12 @@ Parsed by `AdrenoMetal/NativeAdrenoMetalPlugin.mm` and translated into environme
 | `legacy-frame-info=0` | `1` (enabled) | Disable `FrameInfo` callback reporting |
 | `early-retire=0` | `1` (enabled) | Disable early-retire path |
 | `payload-disk-outside=0` | Enabled | Prevent `DarwinBoot` from relocating `DARWIN_INPUT_PAYLOAD_DISK` outside the low window |
-| `outside-bs=0` | Enabled | Prevent `DarwinBoot` from reclaiming outside `BsCode`/`BsData`/`Loader` ranges |
-| `outside-splash-tail=0` | Enabled | Prevent `DarwinBoot` from reclaiming splash tail memory past the active framebuffer guard |
-| `outside-unused-pil=1` | `0` (disabled) | Experimental toggle: allow `DarwinBoot` to reclaim unused non-macOS PIL ranges (preserving `/reserved-memory` and `/memreserve/`) |
-| `ramblock-seed-prune=0` | Enabled | Prevent `RamBlock` from pruning shadowed Data seed pages after direct persistent overlay attach |
-| `wifi-dma-mib=N` | `96` (`48..128`) | Tune WCN7850 Wi-Fi DMA window size (`128` restores previous default) |
-| `diag-keep-staging=1` | `0` (disabled) | Keep ~`48–50 MiB` diagnostic export staging buffers after completion (released by default on success) |
+| `outside-bs=0` | Enabled `[Pending upstream]` | `[Pending upstream]` Prevent `DarwinBoot` from reclaiming outside `BsCode`/`BsData`/`Loader` ranges |
+| `outside-splash-tail=0` | Enabled `[Pending upstream]` | `[Pending upstream]` Prevent `DarwinBoot` from reclaiming splash tail memory past the active framebuffer guard |
+| `outside-unused-pil=1` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` Experimental toggle: allow `DarwinBoot` to reclaim unused non-macOS PIL ranges (preserving `/reserved-memory` and `/memreserve/`) |
+| `ramblock-seed-prune=0` | Enabled `[Pending upstream]` | `[Pending upstream]` Prevent `RamBlock` from pruning shadowed Data seed pages after direct persistent overlay attach |
+| `wifi-dma-mib=N` | `96` (`48..128`) `[Pending upstream]` | `[Pending upstream]` Tune WCN7850 Wi-Fi DMA window size (upstream default `128`; `128` restores previous default) |
+| `diag-keep-staging=1` | `0` (disabled) `[Pending upstream]` | `[Pending upstream]` Keep ~`48–50 MiB` diagnostic export staging buffers after completion (released by default on success on the integration branch) |
 
 ## 5. Observation and Diagnostic Arguments
 
