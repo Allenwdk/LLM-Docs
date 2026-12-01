@@ -116,21 +116,18 @@ Changes touching the GPU, kernel, drivers, runtime, or cross-process ABI require
 
 | Item | Result |
 | --- | --- |
-| Status | PRs published, awaiting upstream review; coordinated changes in `UniXNU/AdrenoMetal` and `UniXNU/UniXNU` |
-| Platform | Xiaomi Pad 7 / SM7675 / Adreno 732, iPadOS 27.0.1 24A446 |
+| Status | Merged: `UniXNU/AdrenoMetal#84` (`bfb49d4e`), `UniXNU/UniXNU#346` (with pin alignment `13774047`), and `UniXNU/LLM-Docs#7` |
+| Platform | Xiaomi Pad 7 / SM7675 / Adreno 732, iPadOS 27.0.1 24A446; `sheng` (Xiaomi Pad 6S Pro 12 GiB), macOS 27.3 `26C5035r` |
 | Problem | The encoder adopts CoreAnimation scheduling and runs mainly at priority 54. QoS-only runtime workers remain mainly at 37; an earlier baseline's submit/completion workers were mainly at 31 |
 | Change | Install the worker-start callback before ready notification; request interactive QoS; propagate the encoder's adopted Mach time-constraint or fixed policy to runtime workers. The Darwin fence watcher inherits requester QoS and relative priority |
 | Thread rights | At most four process-lifetime rights; support late registration, failed application retry, dead-worker replacement and duplicate-right release |
-| Validation | Targeted worker and watcher tests and iOS27 bridge checking on the standalone upstream export; the owner accepted smooth app switching after deploying production port image `d453fd276e7c` |
-| Hardware scope | Subjective owner acceptance; post-fix priorities and frame times were not measured. The production port uses m2v `28b527f39`; the upstream candidate retains official `87a869f7` plus its existing patch series |
+| Validation | Targeted worker and watcher tests and iOS27 bridge checking on the standalone upstream export; smooth app switching confirmed on production port image `d453fd276e7c`; `sheng` macOS 27.3 `spindump` A/B confirmed `m2v-reaper`/`m2v-blocks`/`m2v-submit`/`m2v-complete` moved from `31` to `79`, `darwin_fence_watcher` moved from `31` to `37`, and 8-thread Interactive burst contention remained stutter-free |
+| Hardware scope | iPadOS production port uses m2v `28b527f39`; `sheng` macOS 27.3 A/B tested the upstream baseline (`87a869f7` plus existing patch series) |
 
-The additive C entry `nmb_device_open_with_worker_start` preserves the original entry's behavior. Its process-lifetime callback must be thread-safe, return promptly and avoid calling back into the device. Ordinary clients and compiler/cache helpers retain their policies. Review this as one scheduling change; the build repository selects the consumer patch, gitlink and Turnip patch.
-
+The additive C entry `nmb_device_open_with_worker_start` preserves the original entry's behavior. Its process-lifetime callback must be thread-safe, return promptly and avoid calling back into the device. Ordinary clients and compiler/cache helpers retain their policies.
 
 ## Related pull requests
 
-- AdrenoMetal implementation: https://github.com/UniXNU/AdrenoMetal/pull/84
-- UniXNU build and Turnip integration: https://github.com/UniXNU/UniXNU/pull/346
-- LLM-Docs evidence and progress: https://github.com/UniXNU/LLM-Docs/pull/7
-
-Merge the AdrenoMetal implementation first, then align the UniXNU gitlink with its merged commit. This is one coordinated compositor scheduling fix.
+- AdrenoMetal implementation: https://github.com/UniXNU/AdrenoMetal/pull/84 (merged in `bfb49d4e`)
+- UniXNU build and Turnip integration: https://github.com/UniXNU/UniXNU/pull/346 (merged, AdrenoMetal pin aligned in `13774047`)
+- LLM-Docs evidence and progress: https://github.com/UniXNU/LLM-Docs/pull/7 (merged in `0d896a03`)

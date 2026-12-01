@@ -58,6 +58,7 @@
 
 - [ ] 启动内存回收：以实测 7.313 GiB 为基线，先核对 74.54 MiB 旧内核预留区，再核对 56.10 MiB DXE 堆，逐段记录新增页数和睡眠唤醒结果。[候选区间与验证方法](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)
 
-## Uke 合成工作线程调度
+## 上游 `m2v` 基线小项收口（NativeGPU 合入前）
 
-PR 已发布，待上游审查：合并worker-start QoS、编码参考策略继承和围栏watcher QoS接线。生产移植版已获用户流畅度验收；上游独立导出树与实际验证范围见 [开发指南](GPU_DEVELOPMENT_GUIDE.md#uke-合成工作线程调度策略)。
+- [x] **Uke 合成工作线程调度与围栏 watcher QoS**：已合并 `UniXNU/AdrenoMetal#84`（`bfb49d4e`）、`UniXNU/UniXNU#346`（含 `13774047` pin 对齐）与 `UniXNU/LLM-Docs#7`（`0d896a03`）；`sheng` macOS 27.3 `spindump` A/B 实测 `m2v-*` 工作线程由 `31` 提升至 `79`、`darwin_fence_watcher` 由 `31` 提升至 `37`。详述见 [开发指南](GPU_DEVELOPMENT_GUIDE.md#uke-合成工作线程调度策略)。
+- [x] **`m2v` / `AdrenoMetal` 小项修复合入**：已合并 `UniXNU/metal2vulkan#1`（`development` `edfe6cad`，`UniXNU` 仍锁定 `87a869f7`）、`UniXNU/AdrenoMetal#77`（iOS 线性纹理对齐钳制至 64 B）与 `UniXNU/AdrenoMetal#79`（命令缓冲回调与表面退休改用私有锁避免调用方 monitor 死锁），主仓 `UniXNU` 已同步锁定 `AdrenoMetal@bfb49d4e`（`13774047`）。

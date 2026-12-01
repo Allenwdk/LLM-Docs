@@ -116,21 +116,18 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| 状态 | PR 已发布，待上游审查；配套 `UniXNU/AdrenoMetal` 与 `UniXNU/UniXNU` |
-| 适用平台 | Xiaomi Pad 7／SM7675／Adreno 732，iPadOS 27.0.1 24A446 |
+| 状态 | 已合并：`UniXNU/AdrenoMetal#84`（`bfb49d4e`）、`UniXNU/UniXNU#346`（含 `13774047` pin 对齐）与 `UniXNU/LLM-Docs#7` |
+| 适用平台 | Xiaomi Pad 7／SM7675／Adreno 732，iPadOS 27.0.1 24A446；`sheng`（Xiaomi Pad 6S Pro 12 GiB）macOS 27.3 `26C5035r` |
 | 问题 | 编码线程继承CoreAnimation调度策略后主要优先级54；runtime四个工作者仅请求QoS时主要37。较早基线的提交／完成线程主要31 |
 | 方案 | 就绪前安装worker-start回调并设置交互QoS；编码线程继承参考策略后向runtime工作者复制Mach时间约束或固定策略；Darwin围栏watcher继承请求者QoS和相对优先级 |
 | 线程权利 | 进程生命周期内最多持有4项；晚注册应用已捕获策略、设置失败重试、死线程替换、重复权利释放 |
-| 验证 | 上游独立导出树的worker注册与回归、watcher失败分支、桥接iOS27类型检查；生产移植版 `d453fd276e7c` 部署后用户确认应用切换恢复流畅 |
-| 实机范围 | 用户主观验收；修复后优先级与帧时间尚未复测。生产移植版使用m2v `28b527f39`，上游审查稿保持官方 `87a869f7` 加原补丁系列 |
+| 验证 | 上游独立导出树的worker注册与回归、watcher失败分支、桥接iOS27类型检查；生产移植版 `d453fd276e7c` 部署后确认应用切换恢复流畅；`sheng` macOS 27.3 `spindump` A/B 实测 `m2v-reaper`/`m2v-blocks`/`m2v-submit`/`m2v-complete` 由 `31` 提升至 `79`，`darwin_fence_watcher` 由 `31` 提升至 `37`，8 线程 Interactive 突发竞争无卡顿 |
+| 实机范围 | iPadOS 生产移植版使用 m2v `28b527f39`；`sheng` macOS 27.3 对照基于官方 `87a869f7` 加原补丁系列 |
 
-新增C入口 `nmb_device_open_with_worker_start` 保留旧入口行为。回调必须线程安全、迅速返回、在进程生命周期内有效，且不得回调设备。普通客户端与编译／缓存辅助线程保持现有调度行为。完整调度修复作为同一项变更审查，构建仓负责消费端补丁选择、gitlink和Turnip补丁接线。
-
+新增C入口 `nmb_device_open_with_worker_start` 保留旧入口行为。回调必须线程安全、迅速返回、在进程生命周期内有效，且不得回调设备。普通客户端与编译／缓存辅助线程保持现有调度行为。
 
 ## Related pull requests
 
-- AdrenoMetal implementation: https://github.com/UniXNU/AdrenoMetal/pull/84
-- UniXNU build and Turnip integration: https://github.com/UniXNU/UniXNU/pull/346
-- LLM-Docs evidence and progress: https://github.com/UniXNU/LLM-Docs/pull/7
-
-Merge the AdrenoMetal implementation first, then align the UniXNU gitlink with its merged commit. This is one coordinated compositor scheduling fix.
+- AdrenoMetal implementation: https://github.com/UniXNU/AdrenoMetal/pull/84 (merged in `bfb49d4e`)
+- UniXNU build and Turnip integration: https://github.com/UniXNU/UniXNU/pull/346 (merged, AdrenoMetal pin aligned in `13774047`)
+- LLM-Docs evidence and progress: https://github.com/UniXNU/LLM-Docs/pull/7 (merged in `0d896a03`)

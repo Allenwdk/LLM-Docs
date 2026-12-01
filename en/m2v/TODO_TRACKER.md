@@ -58,6 +58,7 @@ See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetr
 
 - [ ] Boot memory reclamation: starting from the measured 7.313 GiB, check the 74.54 MiB legacy kernel reservation first, then the 56.10 MiB DXE heap. Record newly adopted pages and sleep/wake results for each range. [Candidate ranges and verification](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)
 
-## Uke compositor worker scheduling
+## Upstream `m2v` Small-PR Baseline Cleanup (Pre-NativeGPU)
 
-PRs published, awaiting upstream review: combine worker-start QoS, adopted encoder policy propagation and fence watcher QoS integration. The owner accepted smooth switching on the production port; standalone upstream export and validation scope are in the [development guide](GPU_DEVELOPMENT_GUIDE.md#uke-compositor-worker-scheduling-policy).
+- [x] **Uke compositor worker scheduling and fence watcher QoS**: Merged `UniXNU/AdrenoMetal#84` (`bfb49d4e`), `UniXNU/UniXNU#346` (with pin alignment `13774047`), and `UniXNU/LLM-Docs#7` (`0d896a03`); `sheng` macOS 27.3 `spindump` A/B confirmed `m2v-*` workers moved from `31` to `79` and `darwin_fence_watcher` moved from `31` to `37`. Details in the [development guide](GPU_DEVELOPMENT_GUIDE.md#uke-compositor-worker-scheduling-policy).
+- [x] **Small `m2v` / `AdrenoMetal` fixes merged**: Merged `UniXNU/metal2vulkan#1` (`development` `edfe6cad`, while `UniXNU` remains pinned at `87a869f7`), `UniXNU/AdrenoMetal#77` (iOS linear texture alignment clamp to 64 B), and `UniXNU/AdrenoMetal#79` (private mutexes for command-buffer callbacks and surface retirement to prevent caller-held monitor deadlocks); `UniXNU/UniXNU` pins are aligned to `AdrenoMetal@bfb49d4e` (`13774047`).
