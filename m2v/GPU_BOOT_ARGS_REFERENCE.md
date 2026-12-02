@@ -116,3 +116,12 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | `m2v-cpu-prof=1` | 开启单帧 CPU 录制分段剖析 |
 | `diag=1` | 开启整栈诊断遥测与导出（引入额外开销，不用于正式帧率测量） |
 | `gpu-trace=1` | 开启 GPU 追踪并设置 `SHENG_GPU_TRACE`（引入额外开销，不用于正式帧率测量） |
+| `diag=1` / `gpu-trace=1` | 开启完整诊断与追踪（会引入额外开销，不用于正式帧率测量） |
+
+## Uke 板级输入提频
+
+| 参数 | 默认 | 作用与解析位置 |
+| --- | --- | --- |
+| `cpufreq-hid-boost` | `1` | Uke `package/CpuFreqProbe.cpp` 将真实按键、键盘和触摸板报告计入已有 CPU boost 窗口；排除周期 idle tick。`=0` 恢复仅按触摸活动延长窗口。 |
+
+该参数来自 `UniXNU/UniXNU-sheng@09c206be27343ba899bba76bc861b66bae979ecf`，Uke 保留本板 SM7675 频率表、CPU 映射及 MMIO 资源。

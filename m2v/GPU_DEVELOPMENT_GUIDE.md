@@ -131,3 +131,18 @@
 - AdrenoMetal implementation: https://github.com/UniXNU/AdrenoMetal/pull/84 (merged in `bfb49d4e`)
 - UniXNU build and Turnip integration: https://github.com/UniXNU/UniXNU/pull/346 (merged, AdrenoMetal pin aligned in `13774047`)
 - LLM-Docs evidence and progress: https://github.com/UniXNU/LLM-Docs/pull/7 (merged in `0d896a03`)
+## Uke 七仓整合与内存边界
+
+适用设备为 Xiaomi Pad 7（SM7675／Adreno 732），系统为 iPadOS 27.0.1／24A446。七仓截止点为本页基线表中的合并提交；主仓另包含 `47657585ad2b357de7d544e7bd94057d0cef6c13` 文档更新。
+
+| 层 | Uke 适配 | 验证证据 |
+| --- | --- | --- |
+| UEFI | 使用 12 GiB live bank 几何；从可回收区间减去 `0xA8000000–0xB2000000` 解压目标、原始压缩载荷、FDT、固件和显示保留区。未识别或损坏 FDT 保持静态内存图。 | 合成 FDT 测试 101/128 描述符，安全空隙 60252 KiB；正式 FD 构建与镜像回读通过。 |
+| DarwinBoot | 仅在加载完成、BlockIo 已核实 payload 后，通过最终交接内存图发布可回收页；保留 SSC sidecar。 | 6 组加载器主机测试通过。 |
+| GPU／显示 | 保留上游清单、共享状态页、三级直扫与快照锁；Uke 精确生产者围栏、分屏 DMA 和 DP 路径继续整合。板级补齐真实 HID 输入提频、完整 OBS 导出与右下角启动方块。 | GPU 5 组 ASan/UBSan、显示 5 组 C++20 测试与 24A446 编译通过。 |
+| 运行时 | 上游 0001–0014 加 Uke 0087–0089 顺序重放；失败命令缓冲在私锁外依序交付 scheduled/completed 回调。 | 231 项运行时测试通过、2 ignored；iOS27 插件重建、PAC 改写、4 KiB 签名通过。 |
+| prelink | GPU 板级对象复用独立 RX/RW 映射，维持全核 `-O2`。 | 保留相同 Apple 组件、2 个历史缺失引用与占位函数集合。 |
+
+Uke 镜像 `vendor_boot` SHA-256 为 `ae6862a6ebf209504e716ac3daf82f569f502dc238bb011595683edc0b1d327f`，Runtime ID 为 `dc095163a384f3074044d9221ac32f29`。默认关闭额外 GPU 诊断。上述结果属于源码、主机测试和构建验证；实机状态为待验收。
+
+运行时 consumer-contract 夹具只对齐测试与参考 profile 的紧凑 descriptor 数量，并逐键核对明确保留的上游优化/诊断开关；生产 Rust 与镜像采用同一补丁序列。此前 6 项失败分别来自旧 descriptor 常量、旧最低能力模型及上游通用分支扫描规则与本轮明确保留开关的差异。
