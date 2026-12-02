@@ -21,6 +21,10 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 
 | 启动参数 | 默认状态 | 对应环境变量 | 作用 |
 | --- | --- | --- | --- |
+| `m2v-ds-shared=0` | Uke本地候选默认开启 | `NATIVE_METAL_DS_SHARED=0` | 关闭首次配对共用D32S8存储；旁置标记`NativeAdrenoMetal.ds-shared-disabled`等价 |
+| `m2v-ds-prune=0` | Uke本地候选默认开启 | `NATIVE_METAL_DS_PRUNE=0` | 回退分离深度／模板动作与区域裁剪；进程启动时固定 |
+| `m2v-ds-continue=0` | Uke本地候选默认开启 | `NATIVE_METAL_DS_CONTINUE=0` | 关闭同CB相邻组合附件延迟回写 |
+| `m2v-ds-feedback=1` | Uke本地候选默认关闭 | `NATIVE_METAL_DS_FEEDBACK=1` | 开启原生深度／模板feedback对照；Uke性能待验 |
 | `m2v-dyn-fb=0` | 默认开启 | `METAL2VULKAN_DYN_FEEDBACK_LOOP=0` | 关闭动态 feedback loop，回退静态 feedback 位 |
 | `m2v-ds-prune=0` | 默认开启 `[待合入]` | `NATIVE_METAL_DS_PRUNE=0` | `[待合入]`（[AdrenoMetal#81](https://github.com/UniXNU/AdrenoMetal/pull/81) / 集成分支）关闭分离 depth/stencil 冗余传输裁剪 |
 | `m2v-ds-continue=0` | 默认开启 `[待合入]` | `NATIVE_METAL_DS_CONTINUE=0` | `[待合入]`（[AdrenoMetal#81](https://github.com/UniXNU/AdrenoMetal/pull/81) / 集成分支）关闭分离 depth/stencil 续接优化 |
@@ -125,3 +129,7 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 | `cpufreq-hid-boost` | `1` | Uke `package/CpuFreqProbe.cpp` 将真实按键、键盘和触摸板报告计入已有 CPU boost 窗口；排除周期 idle tick。`=0` 恢复仅按触摸活动延长窗口。 |
 
 该参数来自 `UniXNU/UniXNU-sheng@09c206be27343ba899bba76bc861b66bae979ecf`，Uke 保留本板 SM7675 频率表、CPU 映射及 MMIO 资源。
+
+Uke原生深度／模板feedback对照也可由插件旁只读标记`NativeAdrenoMetal.ds-feedback`开启，以保持A/B相同的999B CommandLine；默认包不带此标记。
+
+共用存储候选的对照标记按首字节读取：`ds-shared-disabled=0`启用共用、`=1`关闭；包中两态始终显式列出。addon安装保留未列出的Data文件，仅省略标记无法复位旧选择。宿主回归覆盖同文件1→0复位。

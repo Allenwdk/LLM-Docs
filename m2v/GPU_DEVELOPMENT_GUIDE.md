@@ -146,3 +146,36 @@
 Uke 镜像 `vendor_boot` SHA-256 为 `ae6862a6ebf209504e716ac3daf82f569f502dc238bb011595683edc0b1d327f`，Runtime ID 为 `dc095163a384f3074044d9221ac32f29`。默认关闭额外 GPU 诊断。上述结果属于源码、主机测试和构建验证；实机状态为待验收。
 
 运行时 consumer-contract 夹具只对齐测试与参考 profile 的紧凑 descriptor 数量，并逐键核对明确保留的上游优化/诊断开关；生产 Rust 与镜像采用同一补丁序列。此前 6 项失败分别来自旧 descriptor 常量、旧最低能力模型及上游通用分支扫描规则与本轮明确保留开关的差异。
+
+## Uke 原神兼容路径无损降开销审查
+
+| 维度 | 记录 |
+| --- | --- |
+| 基线 | Xiaomi Pad7／Adreno732／iPadOS27.0.1 24A446，AdrenoMetal `1e6fcc19fc58ef921babe7544e6fc958042ee9f2`；大世界用户验收通过 |
+| 参考 | `brunostjohn/ios-on-switch-lmao@f2c3ef23cd3d5e9cac1974bd4ea13f015efa77a3`，TegraGM20BMetal `RangeForms::separateZeta`、`zeta.cpp`、`PassFusion.h`、`attachment_order.h` |
+| 源码事实 | 对方分离深度／模板仍使用组合临时附件；按Load／Store决定aspect复制，NVIDIA copy engine remap搬运分量；附件与别名规则约束pass融合 |
+| Uke设计候选 | 先按aspect／动作／区域裁掉无用搬运，再跨pass保留组合图像并按观察路径物化；保留位值、区外采样、别名与同步语义。跨pass通用方案为设计推断 |
+| feedback取舍 | 当前Turnip支持深度／模板feedback loop，但采样feedback会disable_gmem；应同时对照GMEM／sysmem、帧时间及带宽，不能仅凭复制减少认定性能收益 |
+| 当前实现 | AdrenoMetal `0fd7eeb4edab025a99dd0a0e6f083b800507f8df`：每aspect动作／区域裁剪，同CB相邻独立纹理pair／精确view身份保留；其他编码器、事件、换搭档与commit前物化；heap／buffer／导入不延迟 |
+| 构建／单测 | Linux llvmpipe默认／native各37项；C接口16轮含提前释放；固定负载32→22→6条复制、81920→59392→18432B。三feedback模式各5轮交错，完整颜色哈希一致；Khronos层已加载且无验证错误 |
+| native对照 | 0093补齐图像usage、静态管线位／动态aspect、两面layout及完整渲染边界排序；深度／无符号模板读清除值与读写后值相同，快照区域2→0、载荷30720→0B；默认关闭 |
+| 镜像／实机 | A `8a3f74726f56`、B `f4a69dc4f095`签名与完整回读通过；A已按当次授权完成四分区、设A槽及重启并交还，用户完成A测试并主观反馈流畅度似乎略有改善，帧时间未采集。B已部署，用户主观反馈“似乎更流畅一点”；Uke GMEM／sysmem与帧时间未采集；CPU ICD时间保存在证据中 |
+
+可复用的验证应包含：Clear／Load／DontCare及Store组合、区外采样、跨pass读取与换搭档、CPU／blit物化、共享视图与别名、跨队列同步；逐位比对深度／模板和最终颜色，并统计复制条数及字节。Vulkan动态渲染同时绑定depth／stencil须使用同一imageView，独立VkImage不能仅靠两个view省去组合步骤。
+
+
+## Uke 共用深度／模板存储
+
+| 维度 | 结果 |
+| --- | --- |
+| 状态／基线 | 本地实现／主机与镜像通过，C已测试，性能数据待采集；AdrenoMetal `5bd0467ee6b4e16315a8bef42586c324ca5bca42`，Xiaomi Pad7／Adreno732／iPadOS27.0.1 24A446 |
+| 分配模型 | Private 2D单level／layer／sample D32／S8保持独立逻辑描述，首次配对建立一张D32S8；新纹理沿用全零初始化，Load／部分Clear区外值正确 |
+| 一致性 | 首次GPU使用／view／参数导出后存储固定，防止反序提交改变逻辑内容；换搭档、已独立使用及别名存储走回退；公开view保留父级descriptor grants，关闭purge后的提前释放回归通过 |
+| 运行时 | 0094保留D32逻辑采样／复制单位，用组合VkFormat建depth aspect view；同图像子资源规范化为共同附件view；单aspect管线缓存D32S8变体 |
+| 构建／单测 | 默认／native各39项；旧C接口16轮；同64×48、16pass／4提交：独立B 28条／215040B，共用0条／0B，普通组合附件0条／0B；深度／模板哈希一致；Khronos层无验证错误 |
+| 实机 | 前一版B用户主观反馈略流畅；C `0e71ec69b7f7`与同二进制reference `821b2676ef90`已签名及完整回读，默认输入固定C；C已按当次授权完成四分区、设A槽与重启并交还，用户反馈C相对B无明显主观流畅度变化；实际共用／回退覆盖率与帧时间未采集 |
+| 回退 | `m2v-ds-shared=0`或旁置只读标记`NativeAdrenoMetal.ds-shared-disabled`，保持同二进制对照 |
+
+此处零复制指消除兼容层新增的合并／回写与采样快照；正常附件读写仍按GPU执行。独立布局的已用纹理和变化的配对继续使用按需复制。更广的原生分离附件支持需核对Turnip的深度／模板平面布局、元数据与屏障；当前未实现。
+
+全局零额外复制的当前可行性见[Uke源码审查](GPU_SOURCE_AUDIT_2026-11-30.md)：D32／S8本来具有独立平面地址，原生分离附件是消除已用纹理与换搭档复制的明确路线；现有标准Vulkan、单DS状态及特殊布局仍需分别处理。宿主字段探针已通过，原生接口与GPU验证待实现。
