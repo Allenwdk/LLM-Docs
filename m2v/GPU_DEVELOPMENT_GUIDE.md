@@ -179,3 +179,18 @@ Uke 镜像 `vendor_boot` SHA-256 为 `ae6862a6ebf209504e716ac3daf82f569f502dc238
 此处零复制指消除兼容层新增的合并／回写与采样快照；正常附件读写仍按GPU执行。独立布局的已用纹理和变化的配对继续使用按需复制。更广的原生分离附件支持需核对Turnip的深度／模板平面布局、元数据与屏障；当前未实现。
 
 全局零额外复制的当前可行性见[Uke源码审查](GPU_SOURCE_AUDIT_2026-11-30.md)：D32／S8本来具有独立平面地址，原生分离附件是消除已用纹理与换搭档复制的明确路线；现有标准Vulkan、单DS状态及特殊布局仍需分别处理。宿主字段探针已通过，原生接口与GPU验证待实现。
+
+
+## Uke 原生分离DS v1原型
+
+| 维度 | 记录 |
+| --- | --- |
+| 状态 | 本地实现与宿主契约通过，正式Turnip／桥接／插件／kernel／payload、签名及D `647c8d717217`完整回读通过；默认输入固定；D已按当次授权完成部署及重启并交还，用户主观反馈D略流畅；帧时间、实际回退覆盖率与原生GPU自检结果待核对 |
+| 基线 | AdrenoMetal `8a9e3dcfb15e4ea8c0f79d0d0c97a56c4580cdd6`；Mesa `85fda3b3`＋记录的native-split补丁；m2v补丁0095；Uke／Adreno732／iPadOS27.0.1 24A446 |
+| 契约 | 私有query／begin v1，仅接受独立optimal tiled D32＋S8、单采样2D同尺寸单mip／layer view，无resolve／高级flags；普通Vulkan同view规则不变 |
+| 资源与同步 | 命令池持有非拥有配对描述，不建新像素image、不修改原资源；runtime分别记录两面barrier／manifest／retirement；模板FDL／地址来自模板原图，LRZ／UBWC随深度图 |
+| 回归 | 实际私有query／begin／cleanup宿主传输替身：10类拒绝无分配／录制、3组独立plane地址不改原view、全部metadata随命令回收。llvmpipe缺ABI时40项桥接通过 |
+| 硬件门禁 | 可选一次原神启动自检：先独立写D32／S8，再Load配对、写后采样、换搭档和部分Clear；depth／stencil／color差异为0、实际private begin至少2、native feedback时shadow为0 |
+| 性能边界 | 无全局强制sysmem或禁用LRZ／UBWC；原生pair暂不参与pass fusion；GPU像素、BO驻留及GMEM／sysmem实机仍待验 |
+
+私有begin不经过通用Vulkan验证层的动态渲染状态机；不能把宿主旧路径的Khronos验证结果写成原生路径的GPU验证。入口检查、宿主录制契约及实机逐像素门禁分别记录。

@@ -132,3 +132,10 @@ Uke 本地代码整合：`AdrenoMetal@021c4b458ee2641a289bf107b9513af8b2d924f3`�
 | 状态 | 结果 |
 | --- | --- |
 | 源码／规范审查与宿主字段探针完成 | 锁定Turnip的D32S8独立depth／stencil BASE和pitch提供原生分离附件路线；3组独立地址录制探针通过。标准同view契约、LRZ／GMEM／BO驻留／同步需要联动修改；Darwin sparse不可用，任意外部布局未有统一0搬运方案。当前设备及构建输入保持C，原型与实机未执行。[审查及门禁](GPU_SOURCE_AUDIT_2026-11-30.md) |
+
+
+## Uke 原生分离DS v1实现
+
+| 状态 | 结果 |
+| --- | --- |
+| 本地实现／宿主契约通过，实机待验 | AdrenoMetal `8a9e3dcfb15e4ea8c0f79d0d0c97a56c4580cdd6`＋Turnip私有ABI v1＋m2v0095直接绑定独立D32／S8；10类拒绝、3组独立plane／cleanup通过，llvmpipe缺ABI时40项回归通过，Turnip arm64e编译通过。GPU逐位资格自检已编写，D `647c8d717217`已正式构建／签名／完整回读通过，默认输入固定；D已按当次授权完成部署与重启，用户主观反馈D略流畅；原生GPU自检结果与实际回退覆盖率待核对。[实现门禁](GPU_DEVELOPMENT_GUIDE.md#uke-原生分离ds-v1原型) |
