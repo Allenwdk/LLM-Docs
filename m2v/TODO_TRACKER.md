@@ -139,3 +139,31 @@ Uke 本地代码整合：`AdrenoMetal@021c4b458ee2641a289bf107b9513af8b2d924f3`�
 | 状态 | 结果 |
 | --- | --- |
 | 本地实现／宿主契约通过，实机待验 | AdrenoMetal `8a9e3dcfb15e4ea8c0f79d0d0c97a56c4580cdd6`＋Turnip私有ABI v1＋m2v0095直接绑定独立D32／S8；10类拒绝、3组独立plane／cleanup通过，llvmpipe缺ABI时40项回归通过，Turnip arm64e编译通过。GPU逐位资格自检已编写，D `647c8d717217`已正式构建／签名／完整回读通过，默认输入固定；D已按当次授权完成部署与重启，用户主观反馈D略流畅；原生GPU自检结果与实际回退覆盖率待核对。[实现门禁](GPU_DEVELOPMENT_GUIDE.md#uke-原生分离ds-v1原型) |
+
+## Uke 应用切换与 GPU 工作者调度
+
+| 项目 | 状态 |
+| --- | --- |
+| 平台 | Uke／SM7675／Adreno 732／iPadOS 27.0.1 24A446 |
+| 实机证据 | 用户确认连续开关应用很卡；合成／编码线程优先级54，runtime提交／完成线程主要31，就绪等待最长约135／162ms |
+| 采样边界 | 在线日志同步反射进入桌面主线程；事件触发栈计数不作为时间占比，后续回归关闭在线syslog |
+| 进行中修复 | runtime通用worker-start回调，consumer在渲染服务设置user-interactive QoS；围栏watcher继承请求线程QoS |
+| 主机验证 | 回调启动顺序2项、桥接35项通过；缓存、视频表面与退役锁检查通过；iPadOS插件和Turnip交叉构建通过；runtime新源227通过／旧源225通过，6项同名既有失败 |
+| 实机验收 | `6cdaf4aaef60` kernel／payload与整包回读通过，默认输入已固化；待部署后统一复测开关应用、键盘触摸板、视频和游戏 |
+| 证据入口 | 工作区 docs/status/gpu.md、uke-artifacts/evidence/2026-11-30-app-animation-fix/ |
+
+
+## Uke OpenGL ES设备发现
+
+| 维度 | 记录 |
+| --- | --- |
+| 状态 | 进行中；主机回归、默认kernel／payload与完整镜像回读通过，实机待验证 |
+| 基线 | Uke／Adreno732／iPadOS27.0.1 24A446；AdrenoMetal `c46b99f1f0953ce466b18b76e761ddd5b70c4f20` |
+| 实机证据 | 微信MagicBrush广告渲染线程SIGABRT；复现stdout记录EAGL上下文为空和`root_ctx_ != nullptr`断言 |
+| 源码审查 | libGFXShared读取IOGLESBundleName、IOGLESMetalBundleName；原发布路径缺失两项，设备被跳过 |
+| 候选修复 | 板级发布系统AppleMetalGLRenderer，默认Metal；保留既有Metal身份，属性失败时停止发布 |
+| 主机验证 | 生产函数ASan／UBSan覆盖发现、偏好及分配失败；ES3／ES2独立探针交叉构建签名通过；系统库274函数解析通过 |
+| 镜像 | Uke候选`2573e20bd41f`；发现属性已回读，既有GPU运行时与trust完整性结果复用 |
+| 下一步 | 按当次授权部署，验证sharegroup、GLESIR编译、GPU绘制与精确像素读回 |
+
+板级实现与复现入口：`UniXNU-uke/docs/GPU-GLES-DISCOVERY-20261130.md`；设备仓本地提交`5d08bbdd633debd4f8476d955cdaf577be41c521`，尚未创建PR。
