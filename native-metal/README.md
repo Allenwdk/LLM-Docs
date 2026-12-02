@@ -4,6 +4,25 @@
 
 本文档归档脱离 `metal2vulkan-runtime` 与 Vulkan/Turnip 运行时的原生 `Metal → Adreno 740` 长期架构方案、Adreno 740 硬件实测基线与分阶段路线。当前主线交付与对照体系并存：`m2v + Turnip` 开发指南见 [../m2v/GPU_DEVELOPMENT_GUIDE.md](../m2v/GPU_DEVELOPMENT_GUIDE.md)，推进原生驱动时的 `m2v` 实测对标指标与系统 120 Hz 避坑参考见 [M2V_REFERENCE_BASELINE.md](M2V_REFERENCE_BASELINE.md)，**当前 `NativeMetal` 桌面渲染进度、PR 合并记录、负结果与 Phase 5 性能优化 TODO 见 [TODO_TRACKER.md](TODO_TRACKER.md)**。
 
+## Uke／Adreno 732
+
+| 项目 | 状态 |
+| --- | --- |
+| 适用基线 | Xiaomi Pad 7／SM7675／iPadOS 27.0.1（24A446），Allenwdk/NativeMetal `b8d8209cf885f6064138170359a66bacd14aeaa8` |
+| 硬件输入 | `0x43030b00` 对应 Mesa `FD735`，3 个 CCU、1.5 MiB GMEM、96×32 tile 对齐；GMEM／Sysmem 颜色 CCU 偏移分别为 `0x17a000`／`0xc0000` |
+| 进度／证据 | Uke 已实机确认原生 GOP 内屏、图标和应用开关动画。NativeMetal PR #19–#30 已本地合入，Uke 默认候选 `7748a98b9845` 通过宿主、iPadOS 27 编译与封包回读，合并版实机待验。 |
+| 编译覆盖 | QuartzCore 203/249、ImageIO 11/27 条目在宿主生成 IR3。Core Image AIR Mach-O 样本待适配。 |
+
+合并版保留 A732 的 GMEM、资源预算和显式围栏回收。PR #30 的 A750 Sysmem 策略按芯片启用。共享缓存种子暖读通过 215 项。Celosia 网格探针版实机仍有马赛克和快照失败，现场的 BGRA 到 R32Uint 转换使用 VideoToolbox 的整组 compute。[上游 PR](https://github.com/UniXNU/NativeMetal/pulls) · [合并镜像](../../../uke-artifacts/releases/2026-12-01-uke-native-metal-upstream-pr20-30/README.md) · [壁纸实机结果](../../../uke-artifacts/releases/2026-12-01-uke-native-metal-exact-compute-grid-trace/hardware-results.json)
+
+Uke 在 11 帧实机数据中确认 Celosia 色块出现在 4× 附件，1× resolve 与四样本平均对齐。`855d64b` 将 Metal 片元导数编译为 Adreno 的逐行逐列指令，Celosia 两种 iPad 变体及 87 项 Rust 测试通过。后续实机 10 帧的 2×2 相位偏差下降，用户仍看到实时动画颗粒。[同帧基线](../../../uke-artifacts/releases/2026-12-01-uke-native-metal-wallpaper-rearm/hardware-results.json) · [编译与验证](../../../uke-artifacts/releases/2026-12-02-uke-native-metal-fine-derivatives/README.md) · [精细导数实机](../../../uke-artifacts/releases/2026-12-02-uke-native-metal-fine-derivatives-trace/hardware-results.json)
+
+iPadOS 24A446 原始 ATX 调用 Metal 的 ASTC 布局。Uke `d639463` 补齐 ASTC 4×4／8×8 的布局和双向块拷贝，复用 AdrenoMetal `4d789e9` 的序列化布局。诊断镜像 `89a6c0926736` 实机记录 27 次 Mercury 保存成功。Celosia 静态卡片清晰，实时动画颗粒仍可复现。[调用路径与镜像](../../../uke-artifacts/releases/2026-12-02-uke-native-metal-atx-layout/README.md) · [同启动截屏及像素对照](../../../uke-artifacts/releases/2026-12-02-uke-native-metal-atx-layout-trace/README.md)
+
+Uke 诊断镜像 `6a829ac2f228` 两次 GPU 同帧回读中，Celosia R8 第 0 级摘要与原图一致，其余九级逐级双线性平均的最大误差为 1，resolve 也与四样本平均一致。实时动画颗粒仍可复现，剩余问题继续按片元采样和着色分析。[实机与宿主编译对照](../../../uke-artifacts/releases/2026-12-02-uke-native-metal-celosia-mip-readback/README.md)
+
+Uke 的 iPadOS Bundle 走 `IOAcceleratorES` 和 `/System/Library/Extensions`。图像提交复用 Method 19 清单、IOSurface 生产者围栏和 DPU 锁存。[Uke 适配与构建](../../../UniXNU-uke/docs/GPU-NATIVE-METAL-A732.md) · [镜像回读](../../../uke-artifacts/releases/2026-12-01-uke-native-metal-a732/README.md)
+
 ## 1. Adreno 740（`sheng`）实测硬件契约与上限
 
 数据采自 `sheng`（SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`，macOS 27.3 `26C5035r`）无录制干扰隔离基线：
