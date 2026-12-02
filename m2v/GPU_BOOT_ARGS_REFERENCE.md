@@ -21,6 +21,7 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 
 | 启动参数 | 默认状态 | 对应环境变量 | 作用 |
 | --- | --- | --- | --- |
+| `m2v-ds-native=1` | Uke本地原型默认关闭 | `NATIVE_METAL_DS_NATIVE=1` | 选择Turnip版本化原生分离DS接口，需query接受；值型标记NativeAdrenoMetal.ds-native等价 |
 | `m2v-ds-shared=0` | Uke本地候选默认开启 | `NATIVE_METAL_DS_SHARED=0` | 关闭首次配对共用D32S8存储；旁置标记`NativeAdrenoMetal.ds-shared-disabled`等价 |
 | `m2v-ds-prune=0` | Uke本地候选默认开启 | `NATIVE_METAL_DS_PRUNE=0` | 回退分离深度／模板动作与区域裁剪；进程启动时固定 |
 | `m2v-ds-continue=0` | Uke本地候选默认开启 | `NATIVE_METAL_DS_CONTINUE=0` | 关闭同CB相邻组合附件延迟回写 |
@@ -133,3 +134,5 @@ gpu-dcvs-min=8 m2v-inline=0 tu-autotune=0
 Uke原生深度／模板feedback对照也可由插件旁只读标记`NativeAdrenoMetal.ds-feedback`开启，以保持A/B相同的999B CommandLine；默认包不带此标记。
 
 共用存储候选的对照标记按首字节读取：`ds-shared-disabled=0`启用共用、`=1`关闭；包中两态始终显式列出。addon安装保留未列出的Data文件，仅省略标记无法复位旧选择。宿主回归覆盖同文件1→0复位。
+
+资格包可显式写NativeAdrenoMetal.ds-native-probe=1，只在原神进程的设备创建时运行一次逐位GPU自检并记录syslog结果；干净包须写0。原型私有GPU路径待实机资格，已通过的Khronos层回归对应ABI缺失时的标准回退。
