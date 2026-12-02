@@ -62,3 +62,10 @@
 
 - [x] **Uke 合成工作线程调度与围栏 watcher QoS**：已合并 `UniXNU/AdrenoMetal#84`（`bfb49d4e`）、`UniXNU/UniXNU#346`（含 `13774047` pin 对齐）与 `UniXNU/LLM-Docs#7`（`0d896a03`）；`sheng` macOS 27.3 `spindump` A/B 实测 `m2v-*` 工作线程由 `31` 提升至 `79`、`darwin_fence_watcher` 由 `31` 提升至 `37`。详述见 [开发指南](GPU_DEVELOPMENT_GUIDE.md#uke-合成工作线程调度策略)。
 - [x] **`m2v` / `AdrenoMetal` 小项修复合入**：已合并 `UniXNU/metal2vulkan#1`（`development` `edfe6cad`，`UniXNU` 仍锁定 `87a869f7`）、`UniXNU/AdrenoMetal#77`（iOS 线性纹理对齐钳制至 64 B）与 `UniXNU/AdrenoMetal#79`（命令缓冲回调与表面退休改用私有锁避免调用方 monitor 死锁），主仓 `UniXNU` 已同步锁定 `AdrenoMetal@bfb49d4e`（`13774047`）。
+## Uke 上游整合
+
+| 目标 | 进度 | 验证 | 依据 |
+| --- | --- | --- | --- |
+| SM7675／Adreno 732／iPadOS 27.0.1 24A446 七仓整合 | 已完成本地源码合并与镜像构建 | Rust 231 通过、2 ignored；Core 53 项、GPU 5 组、显示 5 组、加载器 6 组与 UEFI/FAT/签名回读通过；实机待验证 | [适配与内存约束](GPU_DEVELOPMENT_GUIDE.md#uke-七仓整合与内存边界) |
+
+Uke 本地代码整合：`AdrenoMetal@021c4b458ee2641a289bf107b9513af8b2d924f3`、`Adreno740@c1ec6cc`、`GopFramebuffer@f81e833b30afd17bf0d1d2232a9204b8fcc8b2f3`、`DarwinBoot@809a918`、设备 `f89e120`、UEFI `215061d`。源码提交均留在本地。
