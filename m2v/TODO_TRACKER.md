@@ -167,3 +167,27 @@ Uke 本地代码整合：`AdrenoMetal@021c4b458ee2641a289bf107b9513af8b2d924f3`�
 | 下一步 | 按当次授权部署，验证sharegroup、GLESIR编译、GPU绘制与精确像素读回 |
 
 板级实现与复现入口：`UniXNU-uke/docs/GPU-GLES-DISCOVERY-20261130.md`；设备仓本地提交`5d08bbdd633debd4f8476d955cdaf577be41c521`，尚未创建PR。
+
+## Uke metal2vulkan 上游 89fb4207 集成
+
+| 维度 | 结果 |
+| --- | --- |
+| 进度 | 本地已合并、默认镜像构建与完整回读通过；未推送或创建 PR |
+| 基线 | steelbrain `89fb4207`＋UniXNU `87a869f7` 历史，development 集成 `28b527f39`；AdrenoMetal `52b8228` |
+| 配套 | UniXNU／Metal／KMD／显示／DarwinBoot 官方最新 main 已在本地历史；Mesa 保持 `85fda3b3`，ArmCpu 休眠与 GIC 更新独立处理 |
+| 适配 | 24 项消费端补丁逐项迁移，0097 保留新版 coherence／屏障分类及旧原生 DS／QoS；模板逐位绘制后清空动态状态缓存；0089 使用上游旧 MTLB 解析并保留 section 边界回归 |
+| 已通过 | 上游 nextest 3,636 项（25 项跳过）及全目标 clippy；消费端 252 项、bridge 41 项、验证层下队列 reservation／C ABI 16 次完成、原生 DS 10 类拒绝／3 组独立地址；clippy、Rustdoc、公开接口、iOS／macOS arm64e 检查与正式插件签名 |
+| 镜像 | `245f2c91a8cb`，69,369,856字节，默认输入固定；同时保留设备仓已有键盘取证 `0982c0d`，5个键盘函数布局变化已记录 |
+| 缓存身份 | semantics 2310／artifact 599／runtime 2551；Runtime ID `ac6b392a253dd78151b045841b40951b` |
+| 待验证 | 完整 golden 重生成需 macOS metal-as；实机桌面／应用／游戏／视频与帧时间待部署验收 |
+| 证据 | 工作区 `uke-artifacts/evidence/2026-12-01-m2v-upstream/`；设备仓 `docs/GPU-M2V-UPSTREAM.md`；发布目录 `2026-12-01-uke-m2v-89fb4207` |
+
+## Uke runtime 工作者调度策略继承
+
+| 项目 | 结果 |
+| --- | --- |
+| 用户结果 | `245f2c91a8cb` 合并版应用切换再次卡顿 |
+| 定位 | QoS补丁仍在；编码线程54，提交／完成／分配／回收主要37；栈分别匹配对应run函数 |
+| 修复候选 | AdrenoMetal `c9421e8` 将编码线程已继承的CoreAnimation Mach调度策略传给四个runtime工作者 |
+| 验证 | 有界注册／失败重试／死线程／晚注册宿主测试通过，iOS插件编译／PAC／签名通过；默认kernel／payload及整包 `d453fd276e7c` 回读通过，默认输入固定；用户授权部署后确认“流畅了”，应用切换主观验收通过 |
+| 证据 | 工作区 `uke-artifacts/evidence/2026-12-01-m2v-qos-recheck/`，设备仓 `docs/GPU-M2V-UPSTREAM.md` |
