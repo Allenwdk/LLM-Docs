@@ -16,8 +16,7 @@
 - [m2v/M2V_GPU_REPORT_2026-11-29.md](m2v/M2V_GPU_REPORT_2026-11-29.md)：M1–M5.2 GPU 120 Hz 优化、M5–M8 专项修复、Post-`m52` 增量与 7 仓上游合并汇总报告
 - [m2v/GPU_SOURCE_AUDIT_2026-11-29.md](m2v/GPU_SOURCE_AUDIT_2026-11-29.md)：7 仓上游合并前源码审计记录与 Chrome 158 TestUFO 稀疏采样像素坐标验证
 - [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)：M1–M9、阶段四 N0–N4 渐进原生化、内存回收与待实机验收项跟踪表
-- [m2v/GPU_SOURCE_AUDIT_2026-11-30.md](m2v/GPU_SOURCE_AUDIT_2026-11-30.md)：Uke全局零额外复制、D32／S8原生分离平面绑定及标准接口／布局边界审查
-- [m2v/TODO_TRACKER.md](m2v/TODO_TRACKER.md)：M1–M9 完成状态与待执行的合并后整包实机回归项
+- [m2v/GPU_SOURCE_AUDIT_2026-11-30.md](m2v/GPU_SOURCE_AUDIT_2026-11-30.md)：Uke 全局零额外复制、D32/S8 原生分离平面绑定及标准接口/布局边界审查
 
 ## `native-metal/` — 原生 `Metal → Adreno 740` 长期研究方案
 
