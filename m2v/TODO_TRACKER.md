@@ -69,3 +69,46 @@
 | SM7675／Adreno 732／iPadOS 27.0.1 24A446 七仓整合 | 已完成本地源码合并与镜像构建 | Rust 231 通过、2 ignored；Core 53 项、GPU 5 组、显示 5 组、加载器 6 组与 UEFI/FAT/签名回读通过；实机待验证 | [适配与内存约束](GPU_DEVELOPMENT_GUIDE.md#uke-七仓整合与内存边界) |
 
 Uke 本地代码整合：`AdrenoMetal@021c4b458ee2641a289bf107b9513af8b2d924f3`、`Adreno740@c1ec6cc`、`GopFramebuffer@f81e833b30afd17bf0d1d2232a9204b8fcc8b2f3`、`DarwinBoot@809a918`、设备 `f89e120`、UEFI `215061d`。源码提交均留在本地。
+
+## Uke 原神命令缓冲队列候选
+
+| 维度 | 记录 |
+| --- | --- |
+| 状态 | 进行中，实机待验证 |
+| 基线 | Xiaomi Pad 7／Adreno 732，iPadOS 27.0.1／24A446；`UniXNU/AdrenoMetal` 本地提交 `7bbdb84`，m2v `87a869f7` 加补丁 0090 |
+| 实机现象 | 原神两次 `FRONTBOARD 0x8BADF00D`；主线程等待信号量，Unity 渲染线程停在 `nmb_command_buffer_new` 的队列名额等待 |
+| 源码与复现 | 显式 enqueue 的未提交命令由 FIFO 强持有；旧前端 release 后第一轮即残留一个命令缓冲。候选在最终 release 时只撤销未提交预留，锁外释放引用并唤醒后续工作 |
+| 构建／单测 | 新预留清理、跨线程顺序、空命令、万次提交及资源保留等 9 项 llvmpipe 队列回归通过；bridge 32 项及两组 ObjC monitor 回归通过。llvmpipe 运行未启用 validation layer |
+| 实机验证 | 未验证；shader 不支持及 IR3 缓存权限问题另行保留 |
+| 下一步 | 构建配对镜像，核查启动、实际画面、进入场景及连续操作；验收后移除临时队列采样 |
+
+## Uke 原神背景黑屏：附件与压缩纹理
+
+| 维度 | 记录 |
+| --- | --- |
+| 进度 | 进行中，候选 `864e03ce1df5` 构建／签名／完整镜像回读通过，实机待验证 |
+| 基线与实机 | Xiaomi Pad 7／Adreno 732，iPadOS 27.0.1／24A446；队列修复镜像 `ecde81471f1e` 已启动，创建／enqueue／释放持续推进；用户看到隐私及登录弹窗，背景仍黑 |
+| 直接错误 | `TextureFormat ASTC6x6LDR/SRGB`、`RenderPass DepthStencilViews`、`RenderPipeline DepthStencilFormats` |
+| 源码修复 | `UniXNU/AdrenoMetal` 本地 `9e64db1`：压缩格式 Unknown usage 收敛至采样与格式视图；32位深度和8位模板经每队列 D32S8 临时图像及 GPU 分面复制保留独立附件内容，配平管线格式与附件采样 |
+| 构建／单测 | bridge 34 项通过，包括 llvmpipe 真实绘制、深度／模板回读、局部清除带及带外像素；实际 C ABI fallback、附件绑定、调用方先释放及连续16次完成通过；压缩用途回归通过 |
+| 适用边界 | 单采样、非分层、无 resolve 的深度／模板 pass；其他形态明确返回错误 |
+| 实机 | 候选待当次部署授权和游玩验证 |
+
+## Uke 原神登录后闪烁：深度反馈与显式压缩用途
+
+| 维度 | 记录 |
+| --- | --- |
+| 状态／实机 | 第三版 `a6523bc6d82e` 构建、签名、完整镜像回读通过，待实机；第二版 `864e03ce1df5` 用户登录成功，部分画面仍黑屏闪烁卡住 |
+| 源码证据 | Unity实际分配设置usage=5；第二版Unknown用途修正未覆盖此分支。Draw AttachmentRead来自尚未支持的深度／模板附件读取 |
+| 本地修复 | `UniXNU/AdrenoMetal` `addfd080f99cfd3c34642c0e4646af6ce1919c73`，保留压缩资产Metal元数据、以原生采样用途分配；0092让单采样深度／模板读取走GPU影子复制，复制按aspect拆分，屏障后刷新 |
+| 回归 | 36项通过；原runtime在同GPU测试准确复现AttachmentRead。新路径回读清除值及绘制后的深度值，BC1块往返与实际压缩附件拒绝通过；C ABI16次完成通过 |
+| 下一步 | 获当次部署授权后继续Uke实机验证 |
+
+## Uke 原神第三版实机验收与收尾
+
+| 维度 | 记录 |
+| --- | --- |
+| 实机基线 | `a6523bc6d82e`，AdrenoMetal `addfd08`，Runtime `896c479ee3e39192f8d8f50bcbcacf89`，Xiaomi Pad7／Adreno732／iPadOS27.0.1 24A446 |
+| 用户反馈 | 2026-11-29先确认画面稳定、可操作，资源完成后明确确认“大世界没问题”；验收镜像 `a6523bc6d82e` |
+| 日志 | 启动 `1CEECA35-EE53-4C2E-8293-B69FFCB9255B` 采样内ASTC及AttachmentRead拒绝消失；135.418秒记录一次reason=2恢复，status=0、replay=11，SMMU fsr／far为0，应用继续运行 |
+| 收尾 | 移除临时队列采样的本地 `UniXNU/AdrenoMetal@1e6fcc1` 已通过36项回归；收尾镜像 `3d2115795a10` 默认构建、签名及完整回读通过，默认输入已固化；用户当次授权后，收尾版四分区、A槽、重启命令全部成功，设备交还用户 |
