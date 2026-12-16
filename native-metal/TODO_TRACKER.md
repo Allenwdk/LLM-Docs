@@ -2,7 +2,7 @@
 
 > **Language**: 简体中文 | [English](../en/native-metal/TODO_TRACKER.md)
 
-- **更新时间**：2026-12-11
+- **更新时间**：2026-12-14
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **适用实机基线**：Xiaomi Pad 6S Pro（`sheng`，8 / 12 GiB，SM8550-AB，Adreno 740 `chip_id=0x43050a01`，`3048×2032 @ 120 Hz`），macOS 27.3 `26C5035r`
 - **关键启动参数**：`gpu-metal=1 fb-gpu=1 fb-bgra=1 gpu-dcvs=1 gpu-addon=1 gpu-owned-coherent=1 ci-mps=0`（默认 `gpu_backend = "native"`）；120 Hz 实机基准详见 [NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md](NATIVE_METAL_BRINGUP_REPORT_2026-11-30.md)
@@ -120,9 +120,9 @@
 - 验证结果：构建：通过；单测：通过（主机 ASan/UBSan + `Adreno740` 8/8 单测 + `NativeMetal` Rust 单测 + `porting-record.py check`）；实机：通过（R1–R12 多轮 RAM `fastboot boot` 回归，R12 实测 `1524×1016` 动态 `5.6 m/s` 两轮 32 s 均值 `96.19 / 95.72 FPS`、16 s 稳定段 `101.62 / 102.81 FPS`、峰值 `115.5 / 112.0 FPS`，`3048×2032` 静态均值 `59.80 FPS` / 峰 `61.5 FPS`，`41,676` 动态作业 `0 > 8 ms`，`[maint] complete = 0 ops / 0 KiB`；不替代下表 `PERF-7`/`PERF-8`/`PERF-12` 的桌面与长稳验收）。
 - 后续范围：面向持续 `≥118 FPS` 与原生 3K `≥90 FPS` 的剩余 15 项提案见 [SHENG_120FPS_ROADMAP.md](SHENG_120FPS_ROADMAP.md)。
 
-### 2026-12-11：`sheng` Adreno 740 PM4/VSC/屏障优化、显示深度待机 Stages 1A–1D、PSCI 核断电停放与真相干 UFS 合并 PR 批次（待合并）
+### 2026-12-11：`sheng` Adreno 740 PM4/VSC/屏障优化、显示深度待机 Stages 1A–1D、PSCI 核断电停放与真相干 UFS 合并 PR 批次（6/7 已合入，`UniXNU-sheng#183` 已更新）
 
-- 进度状态：待合并（以下 7 个跨仓合并 PR 均已完成构建、主机单测与实机验证并开放审查）：
+- 进度状态：其中 6 个 PR 已于 2026-12-12 合入 `UniXNU/*:main`（`NativeMetal#73` -> `aaaa1f9`、`GopFramebuffer#15` -> `f39d82b`、`ArmCpu#9` -> `071fc8e`、`ShengUfs#16` -> `c0da442`、`RamBlock#6` -> `6064725`、`UniXNU#366` -> `46e73313`）；`UniXNU-sheng#183` 已于 2026-12-14 完成 rebase、评审修复与实机验证特性更新（见下方 2026-12-14 批次）：
   - `UniXNU/NativeMetal`：[UniXNU/NativeMetal#73](https://github.com/UniXNU/NativeMetal/pull/73)（Head SHA `b4b92e9f7f03693b1c4aa7879f22dfb69b7d1f6f`，stacked on `#71`）：A740 1x SYSMEM 默认与 1-tile 后置色彩降级、`CACHE_CLEAN` 写回屏障与 FastSync 归因、消除 UBWC4/计算冗余 L2 UCHE 清刷与空提交、dirty-CCU Fast Path A 死锁修复、12 槽 LRZ 与 `D32F`/`D32S8` 视图别名、HW-VSC 加固与 `nm-a740-vsc-smoke`、`air.abs_diff`/quadgroup VideoProcessing 支持及 `IOSurface` `aliasClass` 阴影回退。
   - `UniXNU/GopFramebuffer`：[UniXNU/GopFramebuffer#15](https://github.com/UniXNU/GopFramebuffer/pull/15)（Head SHA `ac8a31afd72fc7b52eb04e868883a12ce1d2d80a`）：显示待机弱符号唤醒栅栏、Night Shift / WindowServer 色彩矩阵自旋修复（`legacy-hw-color=1` / `colorRemapMode=0`）、单层缩放与黑边镜像交换、无锁 Fence 回退及 `native_legacy_panel_off` 导出。
   - `UniXNU/UniXNU-sheng`：[UniXNU/UniXNU-sheng#183](https://github.com/UniXNU/UniXNU-sheng/pull/183)（Head SHA `1247dd5a7c84a297356b1b7c254209ab04df929a`）：显示深度待机 Stages 1A–1D（KTZ8866 `BL_EN` + Dual-DSI LP DCS `0x28`/`0x10` + `INTF_1/2` 关停 + `DISP_CC` 10/10 CBCR 门控 + `0xd0010000:0x1000` 低端 WC CMD DMA 页）、PSCI `CPU_SUSPEND` 钩子与息屏核/SPI 停放、Adreno 740 Opt-In IFPC + 负载自适应 OOB Keepalive、SM8550 GPU LLCC、亮屏静置 L3 降频及 `ShengPowerPolicy` / `ShengLed` / 诊断导出。
@@ -139,6 +139,32 @@
   - 3D 性能与能效：Cyberpunk 2077（`1024×768`）达 **`19.22 Avg FPS`**（`P50 48.77 ms`、`1.68 FPS/W`，零 GPU fault）；亮屏静置 GPU GX `100%` 断电、L3 50% 采样回落 `307/729 MHz`。
   - 息屏与真休眠功耗：息屏零 fork 纯电池功耗由 `2.511 W` 降至 **`1.748 W`（`-30.4%`）**（P 核唤醒率由 `116.7 Hz` 降至 `0.055 Hz`，10/10 `DISP_CC` CBCR 全门控，6+ 轮唤醒零错）；真 `platform-sleep` 10.57 分钟均值 **`1.137 W`（`-54.7%`）**。
   - 存储吞吐：UFS `[ufs] coh=1/1` 顺序读 **`164.6 → 318.5 MB/s (+93.5%)`**，Data 卷写 **`410.7 → 765.6 MB/s (+86.4%)`**，128 MiB / 32 MiB SHA-256 逐字节一致。
+
+### 2026-12-14：`sheng` 硬件 DPU VBlank IRQ、面板偏压冷启动、PSCI 簇级深睡与调试器唤醒、Wi-Fi MHI M3 及 1.23 GB/s UFS 流水读 PR 批次（待合并）
+
+- 进度状态：待合并（以下 6 个新 PR 及更新后的 `UniXNU-sheng#183` 均已完成主机 ASan/UBSan 单测、XNU `arm64e` `-Werror` 编译检查、实机验证并处于 `MERGEABLE` 状态）：
+  - `UniXNU/GopFramebuffer`：[UniXNU/GopFramebuffer#16](https://github.com/UniXNU/GopFramebuffer/pull/16)（Head SHA `33e1ccbdc01a468db634ec8f6241743b627ede19`）：接入可选板级硬件 DPU VBlank IRQ 回调（`gop-hw-vblank=0|1`，零客户端/无挂起锁存自动撤防，保留 25 ms 看门狗回退），并修复 `retireSwap()` 失败路径下 `transferred`/`timedKickDeferred` 标志泄漏导致队列永久卡死的问题。
+  - `UniXNU/ArmCpu`：[UniXNU/ArmCpu#10](https://github.com/UniXNU/ArmCpu/pull/10)（Head SHA `a46eb5f39c0082df6cca1007ce3a656c5dcead7d`）：在 XNU `DebuggerXCallEnter` 调试器会合（`mp_kdp_trap != 0`）期间禁止新入 PSCI 断电并并行预唤醒全部熄屏驻留核（50 ms 上限、每 2 ms 重发），修复熄屏 `stackshot`/`spindump` 触发 `Debugger synch pending on cpu 3..7` panic。
+  - `UniXNU/ArmCpu`：[UniXNU/ArmCpu#11](https://github.com/UniXNU/ArmCpu/pull/11)（Head SHA `6cbd162015e59ea2c547e7318fe39e50a70b0356`）：新增 opt-in 主核平台休眠 PSCI `CPU_SUSPEND` 深睡等待（`platform-sleep-psci` + 运行时 `armcpu_sleep_psci_control`）、按需堆分配深睡上下文（零 `__DATA` 增长）、板级看门狗挂起/恢复门控，以及进入 `CPU_SUSPEND` 前对复位向量与深睡状态的 PoC 缓存刷写。
+  - `UniXNU/ShengUfs`：[UniXNU/ShengUfs#18](https://github.com/UniXNU/ShengUfs/pull/18)（Head SHA `18eb14887fbc7a36f5da73207b752e6d444b5b2e`）：新增 opt-in UFSHCI Auto-Hibern8（`native-ufs-ah8=<ms>`、`AHIT` 0x18）、修复 Stage-1 相干模式下 UTRL 请求列表保持 WB-IS 并支持独立 SMMU bank、新增 4 槽位并发流水读 `native_ufs_store_readv` 与运行时回退开关。
+  - `UniXNU/RamBlock`：[UniXNU/RamBlock#7](https://github.com/UniXNU/RamBlock/pull/7)（Head SHA `e073e0609c52d11b3e5980c9dc606ab11c2841c0`）：向 `IOBlockStorageDriver` 公布 4 MiB / 1024 段传输上限，并在直通长连续变更段读取时通过多暂存缓冲向存储后端批量发 `readv`。
+  - `UniXNU/Ath12kWifi`：[UniXNU/Ath12kWifi#20](https://github.com/UniXNU/Ath12kWifi/pull/20)（Head SHA `7a7ea62c01535804e6da0e65ab01b5f01f6934df`）：新增排队式平台休眠 MHI M3 进出接口（`nw_wifi_m3_request` / `nw_wifi_m3_state`，WMI WoW 握手 + `ath12k_hif_suspend`/`resume`，免重载固件）。
+  - `UniXNU/UniXNU-sheng`：[UniXNU/UniXNU-sheng#183](https://github.com/UniXNU/UniXNU-sheng/pull/183)（已 rebase 至 `main` 并更新至 Head SHA `48e6ba416af2d021382d8c204934b820061244f1`，`porting-record` CI 通过）：修复评审指出的 `TouchProbe.cpp` 未定义符号（改用上游 `nvt_touch_reset`），合入 Wave B1 亮屏节能、WCN7850 ASPM L1、平台休眠关射频与 MHI M3（`0..2`，跨仓弱符号兼容）、SM8550 硬件 DPU VBlank IRQ + 待机失败 `vblankResume` 修复、NT36532E 面板偏压断电与冷启动 DSC RC 寄存器（`0x91`/`0x92` + `0x0A` PPS）初始化、TDDI 唤醒固件重载、PSCI 深睡看门狗挂起与 PoC 刷写，以及 UFS `ah8`/`readv` 运行时 sysctl。
+- 验证结果：
+  - 构建：通过（上述全部改动文件通过 macOS 27.3 `arm64e` 真实 XNU `-Werror` 编译检查；`TouchProbe.cpp` 直接对照上游 `ShengNovatekTouch`/`ShengHidInput` 编过；`WifiProbe.cpp`/`WifiNet.cpp` 对照新旧两版 `Ath12kWifi` 头文件均编过）。
+  - 单测：通过（`ShengUfs` 4/4 ASan/UBSan；`RamBlock` 5/5 ASan/UBSan；`ArmCpu` `check-psci-idle-host.py`、`check-sleep-host.py`、`check-mmio-access.py` 全过；`GopFramebuffer` 4/4；`UniXNU-sheng` 12 项主机套件 + `porting-record.py check` 18 区域绿灯）。
+  - 实机：通过（Xiaomi Pad 6S Pro `sheng` / SM8550 / macOS 27.3 `26C5035r`，RAM `fastboot boot` 多轮验证）。
+- 证据类型：构建/单测 + 多轮实机验证。
+- 实机结果：
+  - 显示与触控：硬件 DPU VBlank IRQ >6.5 h 稳定运行（`irqs=26032 spur=0 fault=0`，零拷贝 `[direct scanout] copied=0 latch>50ms=0`）；NT36532E 面板偏压冷断电/唤醒（`kern.unixnu_panel_bias_sleep=2`）实测 `cuts=1 cold_ups=1 inits=1 init_fail=0 up_ms=50`，画面清晰无花屏，TDDI 触控重载恢复正常（`st=4 err=0 fw=0x13`）。
+  - 休眠与稳定性：PSCI 单核（`0x40000004`）与簇级（`0x41000044`）深睡均干净唤醒（`att=3 pd=3 err=0 src=240 wdt_off=2 wdt_on=2 wdt_rc=0`）；息屏驻留（`armcpu-psci-idle=4`）下执行 `spindump -noTarget 1` 连续 ~100 次调试器会合零 panic（`dbg wake=133 to=92 most_us=48811`）；WCN7850 ASPM L1（`en=1`）+ 平台休眠 MHI M3（`m3=1 m3_last=1`）唤醒后免重载固件自动重连 `en0`。
+  - 存储吞吐：UFS AH8（`ah8=1/15ms/0xc0f`）+ WB-IS UTRL + 4 MiB 上限 + 多槽位流水读实测冷顺序读由 `465–525 MB/s` 提升至 **`1.16–1.23 GB/s`（~2.4×）**，2×512 MiB `purge` 后重读 SHA-256 逐位一致且 `poison=0/0/0`。
+- 明确剔除与负结果记录（避免后续重复踩坑）：
+  - **NT36532E AVR DFPS（120↔60 Hz）**：实机动态改写双 DSI `VID_CFG0 BIT(29)` / `INTF AVR` 导致 `st0=0x200b` / `intf st=0x3` 与花屏/黑屏故障，未纳入本批 PR。
+  - **WCN7850 休眠档位 3（保持 `WLAN_EN` 拉高下进 PCIe L2 + 拉低 `PERST#`）**：实机退 L2 后 QMP PHY 锁相但链路停在 `DETECT_QUIET (ltssm=0x00)`（主线 `ath12k` 仅走 MHI M3 + ASPM L1 或切 `WLAN_EN` 整芯片 D3cold），未纳入本批 PR。
+  - **2 层 DPU 硬件合成（`MaxNumLayers=2`）**：已修复非全屏 Layer 0 与触屏隐藏光标黑屏，但 `WindowServer` 120 Hz 光标仍报 `swap_end e00002c2` / `Cursor disabled`，暂不提上游 PR。
+  - **系统级 PSCI `0x4100c344` + RPMh 休眠集**：实测唤醒后全部 8 核存活，但降 `mmcx.lvl` 导致 `disp-standby=3` 下 `MDSS_CORE_GDSC` 掉电黑屏（拆出 `MMCX` 的修复尚待实机验证），暂不提上游 PR。
+  - **混合 PSCI `mode=5`**：实机亮屏效率低、跳过率过高，已剔除。
 
 ---
 
