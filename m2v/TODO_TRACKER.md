@@ -2,11 +2,14 @@
 
 > **Language**: 简体中文 | [English](../en/m2v/TODO_TRACKER.md)
 
+> [!WARNING]
+> **已弃用 / 历史参考（不建议新移植采用）**：`m2v`（`metal2vulkan` + Turnip + `AdrenoMetal`）路线已退出主线，本文仅作历史对照归档。新平台移植与持续开发请基于主线 **`NativeMetal`**（见 [../native-metal/README.md](../native-metal/README.md)）。
+
 - **更新时间**：2026-12-01
 - **硬件安全限制**：`sheng` 仅使用 RAM `fastboot boot` 与只读 TWRP `dd`，禁止刷写或擦写 UFS
 - **测试条件**：视觉核验使用置于计时窗外的 CDC 串口原图；帧率以 `GopFramebuffer` `CTL_FLUSH` 显示端确认的新内容完整窗口 FPS 及 P50/P95/P99 为准；测试前后清理残留窗口与 `Saved Application State`；GPU 频率通过 `gpu-dcvs-min=8` 锁定 `680 MHz`
 
-## 阶段一：GPU 性能优化主线
+## 阶段一：历史 `m2v` GPU 性能优化归档
 
 - [x] **M1（P0 基线与观测）**：对齐上游干净 `main`，移植 Phase 1 观测与 `OBS-5` 场景，完成冗余路径审计与纯 `phase1-obs=1` A/A 基线
 - [x] **M2（`OPT-B1` 动态 Feedback Loop）**：实现 `VK_EXT_attachment_feedback_loop_dynamic_state` 与 Turnip `tu_renderpass_begin` 重置修复，完成 6 轮交错 A/B 与 CDC 核验
@@ -56,7 +59,7 @@
 
 **实机待验与阻塞**。全部实验开关保持默认关闭（opt-in）。普通 DEBUG 待验关于本机 Snapdragon 8 Gen 2 名称、活动监视器物理内存（目标 8 GB）与 Wired（目标约 1.4 GiB），以及游戏启动与渲染；bot-debug 待采窗口拖动、控制中心、网页滚动，以及台前调度切换、Chrome 同内容加载与 `tu-lazy-cache=1` 精确 A/B。多组桌面实机中偶发的 GPU 抢占超时恢复（`guilty=0`）仍待根因修复。
 
-- [ ] 启动内存回收：以实测 7.313 GiB 为基线，先核对 74.54 MiB 旧内核预留区，再核对 56.10 MiB DXE 堆，逐段记录新增页数和睡眠唤醒结果。[候选区间与验证方法](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)
+- [ ] 启动内存回收（`m2v` 路线基线）：以实测 7.313 GiB 为基线，先核对 74.54 MiB 旧内核预留区，再核对 56.10 MiB DXE 堆，逐段记录新增页数和睡眠唤醒结果。[候选区间与验证方法](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)（注：NativeGPU 路线已在 `sheng` 上推进至 `7,699.5 MiB` / `8,073,469,952 B`，详见 [../reports/TestTodo.md](../reports/TestTodo.md) §1）
 
 ## 上游 `m2v` 基线小项收口（NativeGPU 合入前）
 

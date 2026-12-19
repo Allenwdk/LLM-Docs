@@ -2,6 +2,9 @@
 
 > **Language**: [简体中文](../../m2v/TODO_TRACKER.md) | English
 
+> [!WARNING]
+> **Deprecated / Legacy Reference (Not Recommended for New Ports)**: The `m2v` (`metal2vulkan` + Turnip + `AdrenoMetal`) GPU stack is deprecated and archived for historical reference only. Use mainline **`NativeMetal`** ([../native-metal/README.md](../native-metal/README.md)) for all new ports and active development.
+
 - **Last Updated**: 2026-12-01
 - **Hardware Safety Limit**: Use only RAM `fastboot boot` and read-only TWRP `dd` on `sheng`; flashing or erasing UFS is strictly prohibited
 - **Test Conditions**: Visual verification uses native CDC serial captures taken outside timed windows; frame rate is measured from `GopFramebuffer` `CTL_FLUSH` display-confirmed distinct-content full-window FPS plus P50/P95/P99; stale windows and `Saved Application State` are cleared before/after runs; GPU clock is locked to `680 MHz` via `gpu-dcvs-min=8`
@@ -34,7 +37,7 @@
   - Next steps: Backfill the upstream `Switch` source list, quantitative performance comparisons, and hardware regression data; M9.4 full-package regression should cover system-wide 120 fps scenarios
 - [ ] **M9.4 (Pending: Post-Merge Full-Package Hardware Regression)**: Build a `sheng` RAM-boot image from merged `origin/main` and verify on hardware: (1) PCQQ hardware GPU rendering and CDC capture; (2) M6.5 on-device `vm_stat` / descriptor pool memory usage; (3) `GopFramebuffer@96c18349` CDC snapshot-lock regression
 
-## Phase 4: `m2v` Pipeline High-ROI Incremental Native-ization (N0–N4)
+## Phase 4: `m2v` Pipeline High-ROI Incremental Hot-Path Native Migration (N0–N4, Archived)
 
 See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetry, architecture contracts, parallel workstreams, and acceptance gates (does not touch the standalone `NativeAdrenoMetalV2` repository).
 
@@ -56,9 +59,22 @@ See [NATIVE_HOTPATH_ROADMAP.md](NATIVE_HOTPATH_ROADMAP.md) for baseline telemetr
 
 **Device checks pending and active blockers**. All experimental toggles remain off by default (opt-in). Manual DEBUG needs hardware checks for the Snapdragon 8 Gen 2 name in About This Mac, physical memory (target 8 GB) and Wired memory (target ~1.4 GiB) in Activity Monitor, and game launch and rendering; bot-debug needs window dragging, Control Center, web scrolling, plus matched-content A/B for Stage Manager switching, Chrome page loads, and `tu-lazy-cache=1`. Intermittent GPU preemption-timeout recoveries (`guilty=0`) observed across desktop boots still require root-cause resolution.
 
-- [ ] Boot memory reclamation: starting from the measured 7.313 GiB, check the 74.54 MiB legacy kernel reservation first, then the 56.10 MiB DXE heap. Record newly adopted pages and sleep/wake results for each range. [Candidate ranges and verification](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory)
+- [ ] Boot memory reclamation (`m2v`-track baseline): starting from the measured 7.313 GiB, check the 74.54 MiB legacy kernel reservation first, then the 56.10 MiB DXE heap. Record newly adopted pages and sleep/wake results for each range. [Candidate ranges and verification](GPU_DEVELOPMENT_GUIDE.md#sheng-boot-memory) (Note: NativeGPU-track reclamation on `sheng` has reached `7,699.5 MiB` / `8,073,469,952 B`; see [../reports/TestTodo.md](../reports/TestTodo.md) §1)
 
 ## Upstream `m2v` Small-PR Baseline Cleanup (Pre-NativeGPU)
 
 - [x] **Uke compositor worker scheduling and fence watcher QoS**: Merged `UniXNU/AdrenoMetal#84` (`bfb49d4e`), `UniXNU/UniXNU#346` (with pin alignment `13774047`), and `UniXNU/LLM-Docs#7` (`0d896a03`); `sheng` macOS 27.3 `spindump` A/B confirmed `m2v-*` workers moved from `31` to `79` and `darwin_fence_watcher` moved from `31` to `37`. Details in the [development guide](GPU_DEVELOPMENT_GUIDE.md#uke-compositor-worker-scheduling-policy).
 - [x] **Small `m2v` / `AdrenoMetal` fixes merged**: Merged `UniXNU/metal2vulkan#1` (`development` `edfe6cad`, while `UniXNU` remains pinned at `87a869f7`), `UniXNU/AdrenoMetal#77` (iOS linear texture alignment clamp to 64 B), and `UniXNU/AdrenoMetal#79` (private mutexes for command-buffer callbacks and surface retirement to prevent caller-held monitor deadlocks); `UniXNU/UniXNU` pins are aligned to `AdrenoMetal@bfb49d4e` (`13774047`).
+
+## Uke Genshin Impact Upstream Review Series
+
+Four dependent `Draft` PR groups (`1 -> 2 -> 3 -> 4`, all unmerged) cover playability/correctness fixes (FIFO reservation cleanup, compressed sampled asset usage, split D32/S8 + per-aspect reads), copy optimization + native feedback control, opt-in shared D32S8 storage (`m2v-ds-shared=1`), and an experimental native split-DS Turnip interface. Full dependency order, host port results, and pending Apple-target/hardware gates are tracked in [UKE_GENSHIN_UPSTREAM_REVIEW.md](UKE_GENSHIN_UPSTREAM_REVIEW.md).
+
+| Group | Scope | AdrenoMetal | UniXNU | LLM-Docs |
+| --- | --- | --- | --- | --- |
+| 1 | Correctness fixes | [#80](https://github.com/UniXNU/AdrenoMetal/pull/80) | [#335](https://github.com/UniXNU/UniXNU/pull/335) | [#3](https://github.com/UniXNU/LLM-Docs/pull/3) |
+| 2 | Copy optimization | [#81](https://github.com/UniXNU/AdrenoMetal/pull/81) | [#336](https://github.com/UniXNU/UniXNU/pull/336) | [#4](https://github.com/UniXNU/LLM-Docs/pull/4) |
+| 3 | Opt-in shared storage | [#82](https://github.com/UniXNU/AdrenoMetal/pull/82) | [#337](https://github.com/UniXNU/UniXNU/pull/337) | [#5](https://github.com/UniXNU/LLM-Docs/pull/5) |
+| 4 | Native split-DS experiment | [#83](https://github.com/UniXNU/AdrenoMetal/pull/83) | [#338](https://github.com/UniXNU/UniXNU/pull/338) | [#6](https://github.com/UniXNU/LLM-Docs/pull/6) |
+
+All groups remain `Draft` (currently at Group 4); merge dependencies in order and align final gitlinks after meeting the Apple-target CI and native GPU qualification gates in [UKE_GENSHIN_UPSTREAM_REVIEW.md](UKE_GENSHIN_UPSTREAM_REVIEW.md).
